@@ -178,5 +178,8 @@ async def test_readiness_requires_a_migrated_schema_when_deployed(monkeypatch):
         assert local.status_code == 200 and "schema" in local.json()
 
         monkeypatch.setattr(settings, "ENVIRONMENT", "production")
-        deployed = await c.get("/api/ready")                    # no alembic_version table in the test database
+        # The recorded revision (none on SQLite, or whatever an earlier migration test left on PostgreSQL) must not
+        # match the code's head: pin the head to a revision no database has, so the result never depends on test order.
+        monkeypatch.setattr("app.db.database.alembic_head", lambda: "0000_not_a_real_revision")
+        deployed = await c.get("/api/ready")
         assert deployed.status_code == 503 and "not migrated" in deployed.json()["detail"]

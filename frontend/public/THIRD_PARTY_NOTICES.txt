@@ -1,0 +1,91 @@
+THIRD-PARTY SOFTWARE, MODEL & DATASET NOTICES FOR PAVENTRA
+================================================================
+
+Paventra itself is free software released under the GNU Affero General Public
+License version 3 (AGPL-3.0); see the LICENSE file in the source repository.
+Source code: https://github.com/DhavalXHub/paventra-road-intelligence
+
+This file lists the third-party software, models and data the project uses or
+refers to, with their licences. Nothing here is legal advice.
+
+------------------------------------------------------------------------
+1. Ultralytics YOLOv8 (GNU AGPL-3.0) - object detection
+------------------------------------------------------------------------
+Road-damage detection uses the `ultralytics` Python package (and
+`ultralytics-thop`), Copyright Ultralytics, licensed under the GNU Affero
+General Public License v3.0 (https://www.ultralytics.com/legal/agpl-3-0-software-license).
+Because Paventra is offered to users over a network together with this library,
+the complete corresponding source code of Paventra is published under the same
+licence at the repository above.
+
+------------------------------------------------------------------------
+2. Trained detector weights (declared AGPL-3.0 by their uploader)
+------------------------------------------------------------------------
+The deployment loads a YOLOv8n road-damage model published on Hugging Face as
+`dronefreak/rdd2022-yolov8n` (declared licence: AGPL-3.0; base model:
+Ultralytics YOLOv8; declared training data: RDD2022). The weights file is NOT
+included in the source repository: it is downloaded from the uploader's
+Hugging Face page by the project's setup script. Its provenance has not been
+independently verified.
+
+------------------------------------------------------------------------
+3. RDD2022 Dataset Attribution
+------------------------------------------------------------------------
+Analytics summary snapshots (aggregate statistics only) and the detector's
+training data derive from RDD2022:
+Arya, Deeksha; Maeda, Hiroya; Sekimoto, Yoshihide; Omata, Hiroshi;
+Ghosh, Sanjay Kumar; Toshniwal, Durga; et al. (2022).
+"RDD2022 - The multi-national Road Damage Dataset released through CRDDC'2022."
+figshare. Dataset. https://doi.org/10.6084/m9.figshare.21431547.v1
+Original Figshare release: Creative Commons Attribution 4.0 International
+(CC BY 4.0). A Hugging Face YOLO-format conversion of the same data is
+declared CC BY-SA 4.0, and the dataset authors' repository README describes
+CC BY-SA 4.0 for the images it hosts. No RDD2022 images are redistributed in
+this repository.
+
+------------------------------------------------------------------------
+4. Frontend packages (permissive licences)
+------------------------------------------------------------------------
+- leaflet (BSD-2-Clause) - Copyright Volodymyr Agafonkin. Paventra's own
+  small React bindings for it live in frontend/src/components/leafletBindings.tsx.
+- react, react-dom (MIT) - Copyright Meta Platforms, Inc.
+- react-router-dom, @tanstack/react-query, axios, react-hook-form, zod,
+  lucide-react, recharts (MIT).
+- Build tooling: vite, tailwindcss, @tailwindcss/vite (MIT);
+  lightningcss (MPL-2.0, build-time tool); caniuse-lite (CC-BY-4.0, build-time data).
+Every other installed frontend package is MIT, ISC, BSD or Apache-2.0.
+
+------------------------------------------------------------------------
+5. Python packages
+------------------------------------------------------------------------
+FastAPI, Starlette, SQLAlchemy, Alembic, Pydantic, python-jose, httpx, aiofiles,
+uvicorn, NumPy, pandas, SciPy, scikit-learn, scikit-fuzzy (BSD-3-Clause),
+sentence-transformers, huggingface-hub, pypdf, Pillow (HPND), PyTorch and
+torchvision (BSD-style), opencv-python (Apache-2.0; its wheels bundle LGPL
+FFmpeg libraries): MIT, BSD, Apache-2.0 or similar permissive licences.
+`ultralytics` and `ultralytics-thop` are AGPL-3.0 (see section 1).
+
+------------------------------------------------------------------------
+6. AI Copilot knowledge & local models
+------------------------------------------------------------------------
+- Optional knowledge document: FHWA-RD-99-147 "Materials and Procedures for
+  Sealing and Filling Cracks in Asphalt-Surfaced Pavements" (US Federal Highway
+  Administration). It is not included in this repository; a deployment may
+  ingest its own copy.
+- Embeddings: sentence-transformers/all-MiniLM-L6-v2 (Apache-2.0).
+- Optional local text generation (non-commercial academic evaluation only):
+  Built with Qwen (Qwen/Qwen2.5-3B-Instruct), Copyright (c) Alibaba Cloud /
+  Hangzhou Tongyi Laboratory Technology Co., Ltd., licensed under the Qwen
+  Research License Agreement (non-commercial research and evaluation only).
+
+------------------------------------------------------------------------
+7. Map tiles & geocoding
+------------------------------------------------------------------------
+- Map tiles & Nominatim geocoding: (c) OpenStreetMap contributors (ODbL).
+  Light demonstration use only, in line with the OpenStreetMap usage policies.
+
+------------------------------------------------------------------------
+8. Sign-in
+------------------------------------------------------------------------
+- Optional "Sign in with Google" uses Google Identity Services under Google's
+  terms; it is off unless the operator configures a client ID.

@@ -1,0 +1,72 @@
+[
+  {
+    "damage_class": "D40",
+    "annotation_count": 3187,
+    "average_bbox_area": 11868.787888296203,
+    "minimum_bbox_area": 304,
+    "maximum_bbox_area": 200690
+  },
+  {
+    "damage_class": "D20",
+    "annotation_count": 2021,
+    "average_bbox_area": 59260.81048985651,
+    "minimum_bbox_area": 1581,
+    "maximum_bbox_area": 346368
+  },
+  {
+    "damage_class": "D00",
+    "annotation_count": 1555,
+    "average_bbox_area": 14635.955627009645,
+    "minimum_bbox_area": 432,
+    "maximum_bbox_area": 130790
+  },
+  {
+    "damage_class": "D44",
+    "annotation_count": 1062,
+    "average_bbox_area": 10468.743879472693,
+    "minimum_bbox_area": 666,
+    "maximum_bbox_area": 99936
+  },
+  {
+    "damage_class": "D01",
+    "annotation_count": 179,
+    "average_bbox_area": 13318.882681564246,
+    "minimum_bbox_area": 1150,
+    "maximum_bbox_area": 75774
+  },
+  {
+    "damage_class": "D10",
+    "annotation_count": 68,
+    "average_bbox_area": 13445.235294117647,
+    "minimum_bbox_area": 928,
+    "maximum_bbox_area": 60564
+  },
+  {
+    "damage_class": "D43",
+    "annotation_count": 57,
+    "average_bbox_area": 51488.89473684211,
+    "minimum_bbox_area": 3654,
+    "maximum_bbox_area": 127712
+  },
+  {
+    "damage_class": "D11",
+    "annotation_count": 45,
+    "average_bbox_area": 18355.644444444446,
+    "minimum_bbox_area": 2173,
+    "maximum_bbox_area": 49500
+  },
+  {
+    "damage_class": "D50",
+    "annotation_count": 28,
+    "average_bbox_area": 4053.1428571428573,
+    "minimum_bbox_area": 952,
+    "maximum_bbox_area": 14014
+  },
+  {
+    "damage_class": "D0w0",
+    "annotation_count": 1,
+    "average_bbox_area": 19895.0,
+    "minimum_bbox_area": 19895,
+    "maximum_bbox_area": 19895
+  }
+]

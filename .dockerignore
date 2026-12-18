@@ -1,0 +1,25 @@
+# Build context for `docker build -f backend/Dockerfile .` (run from the repository root).
+# Git ignores these files, but Docker does not read .gitignore: without this file `COPY backend` would bake
+# local secrets, databases and users' uploaded photos into the image.
+.git
+.github
+**/.env
+**/.env.*
+!**/.env.example
+**/*.db
+**/*.db-*
+**/*.sqlite3
+**/*.db.bak
+**/*.db.corrupt_original
+**/uploads
+**/.venv
+**/venv
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+frontend/dist
+e2e
+docs
+backend/tests
+public-showcase

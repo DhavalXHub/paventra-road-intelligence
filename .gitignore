@@ -1,0 +1,112 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+*.db
+*.sqlite3
+
+# Uploads & temporary artifacts
+uploads/
+analytics/fixtures/db_exported_reports.json
+backend/uploads/reports/*
+backend/uploads/completions/*
+backend/uploads/inspections/*
+backend/uploads/*.json
+!backend/uploads/*/.gitkeep
+backend/.env
+frontend/.env
+frontend/.env.local
+.env
+.env.local
+*.pt
+
+# Large Datasets & Archives
+data/road_damage/raw/*
+!data/road_damage/raw/.gitkeep
+data/road_damage/processed/*
+!data/road_damage/processed/.gitkeep
+data/road_damage/models/*
+!data/road_damage/models/.gitkeep
+*.tar.gz
+*.zip
+*.tar
+
+# Node
+node_modules/
+dist/
+.npm
+.eslintcache
+
+# Testing & cache
+.pytest_cache/
+.coverage
+htmlcov/
+.tmp/
+
+# Frontend build and local configuration
+frontend/.vite/
+frontend/coverage/
+
+# Python testing and tooling
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+
+# Local logs
+*.log
+npm-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Local database backups and recovery files
+backend/paventra.db*
+*.db.bak
+*.db.corrupt_original
+
+# Dataset raw files and generated artifacts
+data/road_damage/raw/*
+!data/road_damage/raw/.gitkeep
+
+data/road_damage/processed/*
+!data/road_damage/processed/.gitkeep
+
+data/road_damage/models/*
+!data/road_damage/models/.gitkeep
+
+# Local test artifacts (uncomment if sample-test contains private or unlicensed files)
+# sample-test/
+
+# Presentation and generated video binaries
+*.mp4
+*.mov
+*.avi
+*.mkv
+BDA_Presentation/*.pptx
+
+# Documentation policy: README.md is the only Markdown file in the repository.
+# Scripts that generate Markdown reports (BDA experiment, evaluation, preprocessing) write ignored copies.
+*.md
+!/README.md
+!/docs/*.md
+*.ppt
+*.pptx
+
+# Staged Public Showcase export folder (managed by scripts/repo/Export-PublicShowcase.ps1)
+public-showcase/
+public-repo-export/
+*.potx
+
+# The trained road-damage weights are part of this project (about 6 MB)
+!ml/weights/rdd2022_yolov8n.pt
+
+# generated demo secrets (the script writes them outside the repo, this is a second safety net)
+.env.demo
+demo.env

@@ -1,0 +1,27 @@
+{
+  "documents": [
+    {
+      "filename": "fhwa_rd_99_147_crack_sealing_filling.pdf",
+      "title": "FHWA-RD-99-147: Materials and Procedures for Sealing and Filling Cracks in Asphalt-Surfaced Pavements (Manual of Practice)",
+      "source_url": "https://infopave.fhwa.dot.gov/InfoPave_Repository/Reports/C30/C30_60/99147a.pdf",
+      "licence_note": "US Federal Highway Administration publication (US federal government work, generally not subject to copyright). Check before redistributing."
+    }
+  ],
+  "to_add_manually": [
+    {
+      "title": "FHWA-RD-99-168: Materials and Procedures for Repair of Potholes in Asphalt-Surfaced Pavements",
+      "page": "https://www.fhwa.dot.gov/pavement/pub_details.cfm?id=139",
+      "note": "automatic download was refused by the server; download in a browser and save the PDF into this folder"
+    },
+    {
+      "title": "FHWA-HRT-13-092: Distress Identification Manual for the LTPP Program",
+      "page": "https://www.fhwa.dot.gov/publications/research/infrastructure/pavements/ltpp/13092/",
+      "note": "download in a browser and save the PDF into this folder"
+    },
+    {
+      "title": "FHWA Pavement Preservation Checklist 1: Crack Treatment",
+      "page": "https://www.fhwa.dot.gov/pavement/preservation/",
+      "note": "download in a browser and save the PDF into this folder"
+    }
+  ]
+}

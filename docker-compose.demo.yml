@@ -1,0 +1,99 @@
+# Paventra demo stack: the whole application on one machine, with no paid service.
+#   api  = the API plus the website (one container, one address) with the YOLO model
+#   db   = PostgreSQL 16 (data kept in a Docker volume)
+# Uploaded photos live in a Docker volume too. Nothing is reachable from outside this computer until you start a
+# tunnel yourself (docs/FREE_DEPLOYMENT.md). Secrets come from a file OUTSIDE the repository; see
+# scripts/demo/New-DemoSecrets.ps1. Start it with:
+#   docker compose -f docker-compose.demo.yml --env-file "$env:USERPROFILE\.paventra\demo.env" up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: paventra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/demo/New-DemoSecrets.ps1 first and pass its file with --env-file}
+      POSTGRES_DB: paventra
+    volumes:
+      - demo_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paventra -d paventra"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional local language model for the Copilot's generated answers (free, runs on this computer, no account).
+  # Off by default. Turn it on with scripts/demo/Enable-LocalLLM.ps1, which also downloads the model.
+  # On a PC with an NVIDIA GPU, scripts/demo/Enable-LocalLLM.ps1 adds docker-compose.gpu.yml automatically.
+  ollama:
+    profiles: ["llm"]
+    image: ollama/ollama:latest
+    environment:
+      # keep the model in GPU memory between questions; the first load after a restart takes ~30 s
+      OLLAMA_KEEP_ALIVE: 24h
+    volumes:
+      - demo_ollama:/root/.ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        INSTALL_YOLO: ${INSTALL_YOLO:-true}
+    image: ${PAVENTRA_API_IMAGE:-paventra-api:local}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      SECRET_KEY: ${SECRET_KEY:?Run scripts/demo/New-DemoSecrets.ps1 first and pass its file with --env-file}
+      DATABASE_URL: postgresql://paventra:${POSTGRES_PASSWORD}@db:5432/paventra?sslmode=disable
+      # The browser talks to the same address that served the page, so CORS is not exercised. Production mode still
+      # insists on one real-looking origin; set PUBLIC_ORIGIN to your tunnel address if you want it to be exact.
+      CORS_ORIGINS: ${PUBLIC_ORIGIN:-https://paventra-demo.example.com}
+      STORAGE_BACKEND: local
+      PUBLIC_UPLOADS_ENABLED: ${PUBLIC_UPLOADS_ENABLED:-false}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
+      MEDIA_URL_TTL_SECONDS: ${MEDIA_URL_TTL_SECONDS:-3600}
+      DATA_RETENTION_DAYS: ${DATA_RETENTION_DAYS:-365}
+      RETENTION_POLICY_APPROVED: ${RETENTION_POLICY_APPROVED:-false}
+      PRIVACY_CONTACT: ${PRIVACY_CONTACT:-}
+      DEMO_HOSTED_NOTICE: ${DEMO_HOSTED_NOTICE:-This is a laptop-hosted demo. Availability depends on the host computer and internet connection.}
+      MODEL_ENABLED: ${MODEL_ENABLED:-true}
+      MODEL_CONFIDENCE_THRESHOLD: "0.35"
+      HOTSPOT_ANALYSIS_ENABLED: ${HOTSPOT_ANALYSIS_ENABLED:-true}
+      AI_COPILOT_ENABLED: ${AI_COPILOT_ENABLED:-true}
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
+      LLM_MODEL: ${LLM_MODEL:-llama-3.3-70b-versatile}
+      # a local model needs a while for the first answer after a restart (it is loaded into the GPU on demand)
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
+      # Google sign-in stays off unless both are set in the secrets file (see docs/GOOGLE_SIGNIN_SETUP.md)
+      GOOGLE_OAUTH_ENABLED: ${GOOGLE_OAUTH_ENABLED:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      # a tunnel (Cloudflare, ngrok, Tailscale) is exactly one proxy hop in front of the API
+      BEHIND_TRUSTED_PROXY: "true"
+      TRUSTED_PROXY_HOPS: "1"
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_COORDINATOR_PASSWORD: ${SEED_COORDINATOR_PASSWORD:-}
+      SEED_TEAM_PASSWORD: ${SEED_TEAM_PASSWORD:-}
+      SEED_CITIZEN_PASSWORD: ${SEED_CITIZEN_PASSWORD:-}
+    ports:
+      # Localhost only. A tunnel running on this computer forwards to it; the router never exposes it.
+      - "127.0.0.1:${PAVENTRA_PORT:-8001}:8000"
+    volumes:
+      - demo_uploads:/app/backend/uploads
+      - demo_hfcache:/app/.cache/huggingface
+    restart: unless-stopped
+
+volumes:
+  demo_pgdata:
+  demo_uploads:
+  demo_hfcache:
+  demo_ollama:

@@ -1,0 +1,158 @@
+{
+  "spark_or_fallback_results": {
+    "engine": "REFERENCE_PANDAS",
+    "total_reports": 286,
+    "valid_priority_count": 4,
+    "missing_priority_count": 282,
+    "source_distribution": {
+      "citizen": 286
+    },
+    "status_distribution": {
+      "submitted": 240,
+      "verified": 36,
+      "under_review": 4,
+      "in_progress": 3,
+      "resolved": 2,
+      "pending_verification": 1
+    },
+    "damage_category_matrix": {
+      "crack": {
+        "high": 0,
+        "moderate": 4
+      },
+      "pothole": {
+        "high": 36,
+        "moderate": 179
+      },
+      "surface_deterioration": {
+        "high": 1,
+        "moderate": 1
+      },
+      "unknown": {
+        "high": 0,
+        "moderate": 65
+      }
+    },
+    "monthly_trend": {
+      "2026-10": 286
+    },
+    "overdue_count_gt_30d": 0,
+    "average_repair_duration_days": 0.01,
+    "top_spatial_clusters": [
+      {
+        "grid_lat": 19.08,
+        "grid_lon": 72.88,
+        "damage_count": 235,
+        "avg_priority": null
+      },
+      {
+        "grid_lat": 12.97,
+        "grid_lon": 77.59,
+        "damage_count": 27,
+        "avg_priority": null
+      },
+      {
+        "grid_lat": 23.16,
+        "grid_lon": 72.54,
+        "damage_count": 5,
+        "avg_priority": null
+      },
+      {
+        "grid_lat": 23.11,
+        "grid_lon": 72.58,
+        "damage_count": 5,
+        "avg_priority": 64.6
+      },
+      {
+        "grid_lat": 13.08,
+        "grid_lon": 80.27,
+        "damage_count": 4,
+        "avg_priority": null
+      }
+    ]
+  },
+  "reference_results": {
+    "engine": "REFERENCE_PANDAS",
+    "total_reports": 286,
+    "valid_priority_count": 4,
+    "missing_priority_count": 282,
+    "source_distribution": {
+      "citizen": 286
+    },
+    "status_distribution": {
+      "submitted": 240,
+      "verified": 36,
+      "under_review": 4,
+      "in_progress": 3,
+      "resolved": 2,
+      "pending_verification": 1
+    },
+    "damage_category_matrix": {
+      "crack": {
+        "high": 0,
+        "moderate": 4
+      },
+      "pothole": {
+        "high": 36,
+        "moderate": 179
+      },
+      "surface_deterioration": {
+        "high": 1,
+        "moderate": 1
+      },
+      "unknown": {
+        "high": 0,
+        "moderate": 65
+      }
+    },
+    "monthly_trend": {
+      "2026-10": 286
+    },
+    "overdue_count_gt_30d": 0,
+    "average_repair_duration_days": 0.01,
+    "top_spatial_clusters": [
+      {
+        "grid_lat": 19.08,
+        "grid_lon": 72.88,
+        "damage_count": 235,
+        "avg_priority": null
+      },
+      {
+        "grid_lat": 12.97,
+        "grid_lon": 77.59,
+        "damage_count": 27,
+        "avg_priority": null
+      },
+      {
+        "grid_lat": 23.16,
+        "grid_lon": 72.54,
+        "damage_count": 5,
+        "avg_priority": null
+      },
+      {
+        "grid_lat": 23.11,
+        "grid_lon": 72.58,
+        "damage_count": 5,
+        "avg_priority": 64.6
+      },
+      {
+        "grid_lat": 13.08,
+        "grid_lon": 80.27,
+        "damage_count": 4,
+        "avg_priority": null
+      }
+    ]
+  },
+  "parity_confirmed": true,
+  "analyzed_at": "2026-11-01T13:46:12.070930+00:00",
+  "input_records_count": 286,
+  "data_provenance": {
+    "origin": "LIVE_DATABASE_EXPORT",
+    "source_database": "D:\\Paventra\\backend\\paventra.db",
+    "source_table": "reports",
+    "exported_at": "2026-11-01T13:46:11.430311+00:00",
+    "record_count": 286,
+    "valid_priority_count": 4,
+    "missing_priority_count": 282
+  }
+}

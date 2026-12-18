@@ -1,0 +1,14 @@
+{
+  "data_source": "RDD2022 India Pascal VOC training dataset",
+  "source_type": "dataset_snapshot",
+  "source_path": "D:\\Paventra\\bda\\dataset\\raw\\India",
+  "total_images": 7706,
+  "total_annotations": 8203,
+  "images_with_damage": 3785,
+  "images_without_damage": 3921,
+  "average_annotations_per_image": 1.0644951985465871,
+  "maximum_annotations_on_one_image": 14,
+  "spark_startup_seconds": 10.113614800036885,
+  "spark_query_execution_seconds": 2.455656999954954,
+  "spark_master": "local[*]"
+}

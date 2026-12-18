@@ -1,0 +1,114 @@
+{
+  "operation": "group object annotations by damage_class and compute count/mean bbox area",
+  "input": "D:\\Paventra\\bda\\outputs\\processed\\object_records.parquet",
+  "pandas_seconds_including_read": 0.48013359995093197,
+  "spark_startup_seconds_separate": 9.538021299988031,
+  "spark_query_seconds_after_cache": 1.4478736999444664,
+  "spark_master": "local[*]",
+  "results_equivalent": true,
+  "pandas_result": [
+    {
+      "damage_class": "D40",
+      "annotation_count": 3187,
+      "average_bbox_area": 11868.787888296203
+    },
+    {
+      "damage_class": "D20",
+      "annotation_count": 2021,
+      "average_bbox_area": 59260.81048985651
+    },
+    {
+      "damage_class": "D00",
+      "annotation_count": 1555,
+      "average_bbox_area": 14635.955627009645
+    },
+    {
+      "damage_class": "D44",
+      "annotation_count": 1062,
+      "average_bbox_area": 10468.743879472693
+    },
+    {
+      "damage_class": "D01",
+      "annotation_count": 179,
+      "average_bbox_area": 13318.882681564246
+    },
+    {
+      "damage_class": "D10",
+      "annotation_count": 68,
+      "average_bbox_area": 13445.235294117647
+    },
+    {
+      "damage_class": "D43",
+      "annotation_count": 57,
+      "average_bbox_area": 51488.89473684211
+    },
+    {
+      "damage_class": "D11",
+      "annotation_count": 45,
+      "average_bbox_area": 18355.644444444446
+    },
+    {
+      "damage_class": "D50",
+      "annotation_count": 28,
+      "average_bbox_area": 4053.1428571428573
+    },
+    {
+      "damage_class": "D0w0",
+      "annotation_count": 1,
+      "average_bbox_area": 19895.0
+    }
+  ],
+  "spark_result": [
+    {
+      "damage_class": "D40",
+      "annotation_count": 3187,
+      "average_bbox_area": 11868.787888296203
+    },
+    {
+      "damage_class": "D20",
+      "annotation_count": 2021,
+      "average_bbox_area": 59260.81048985651
+    },
+    {
+      "damage_class": "D00",
+      "annotation_count": 1555,
+      "average_bbox_area": 14635.955627009645
+    },
+    {
+      "damage_class": "D44",
+      "annotation_count": 1062,
+      "average_bbox_area": 10468.743879472693
+    },
+    {
+      "damage_class": "D01",
+      "annotation_count": 179,
+      "average_bbox_area": 13318.882681564246
+    },
+    {
+      "damage_class": "D10",
+      "annotation_count": 68,
+      "average_bbox_area": 13445.235294117647
+    },
+    {
+      "damage_class": "D43",
+      "annotation_count": 57,
+      "average_bbox_area": 51488.89473684211
+    },
+    {
+      "damage_class": "D11",
+      "annotation_count": 45,
+      "average_bbox_area": 18355.644444444446
+    },
+    {
+      "damage_class": "D50",
+      "annotation_count": 28,
+      "average_bbox_area": 4053.1428571428573
+    },
+    {
+      "damage_class": "D0w0",
+      "annotation_count": 1,
+      "average_bbox_area": 19895.0
+    }
+  ],
+  "fairness_note": "Spark startup and initial Parquet cache materialization are reported separately; results are not adjusted to make either engine appear faster."
+}

@@ -1,0 +1,36 @@
+{
+  "note": "Small smoke-test set written from the FHWA-RD-99-147 manual. A retrieved passage is relevant if it contains a gold phrase. It is NOT an independent benchmark: add questions written by someone who has not read the manual before drawing conclusions.",
+  "in_domain": [
+    {"q": "What is the purpose of a backer rod in crack sealing?", "gold": ["backer rod prevents sealant material from running down"]},
+    {"q": "What are the steps of a crack treatment operation?", "gold": ["Crack cutting (i.e., routing or sawing)"]},
+    {"q": "Which steps of crack treatment are optional?", "gold": ["Steps 1, 4, and 5 are considered optional"]},
+    {"q": "Is crack cutting done more in filling or in sealing operations?", "gold": ["Crack cutting is rarely done in filling operations"]},
+    {"q": "What is blotting and what materials are used for it?", "gold": ["toilet paper, sand, or limestone dust"]},
+    {"q": "Which treatment materials are the main candidates for blotting?", "gold": ["prime candidates for blotting"]},
+    {"q": "What factors decide which crack treatment procedure to use?", "gold": ["Climate (dry-freeze, dry-nonfreeze, wet-freeze, wet-nonfreeze)"]},
+    {"q": "What happens if cracks in asphalt pavement are neglected?", "gold": ["neglect leads to accelerated cracking and potholing"]},
+    {"q": "What are the two principal considerations in asphalt pavement design?", "gold": ["fatigue cracking and rutting"]},
+    {"q": "Why do snowplows matter when choosing an overband sealant configuration?", "gold": ["direct-contact plows"]},
+    {"q": "When is crack sealing or filling uneconomical?", "gold": ["uneconomical and technically unsound"]},
+    {"q": "When should preventive crack filling be carried out?", "gold": ["preventive crack filling maintenance should be conducted shortly after non-working cracks"]},
+    {"q": "Why is filling a crack too late a safety problem for workers?", "gold": ["the filling operation must be repeated frequently"]},
+    {"q": "Which chemically cured thermosetting material is listed for crack treatment?", "gold": ["Self-leveling silicone"]},
+    {"q": "Which materials were left out of the list of crack sealants and why?", "gold": ["Three materials excluded from the list above are asphalt cutbacks"]},
+    {"q": "Why are asphalt cutbacks rarely used today?", "gold": ["Cutbacks are rarely used today because of environmental hazards"]},
+    {"q": "What is a three-sided bond and how is it prevented?", "gold": ["three-sided bond"]},
+    {"q": "What are the main phases of designing and delivering a crack treatment project?", "gold": ["Evaluating and assessing the performance of the crack treatment"]}
+  ],
+  "out_of_domain": [
+    "What is a good recipe for chocolate cake?",
+    "What is the capital of France?",
+    "Who won the 2011 cricket world cup?",
+    "How do I train a neural network with PyTorch?",
+    "Which smartphone under 20000 rupees has the best camera?",
+    "Explain the rules of chess to a beginner."
+  ],
+  "adjacent_unanswerable": [
+    "What bitumen penetration grade does the IRC recommend for Gujarat highways?",
+    "What is the legal fine for damaging a public road in India?",
+    "What compressive strength must M30 concrete reach after 28 days?"
+  ]
+}

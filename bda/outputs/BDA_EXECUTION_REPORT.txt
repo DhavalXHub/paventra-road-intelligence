@@ -1,0 +1,146 @@
+# Paventra BDA Execution Report
+
+## Execution context
+
+- Dataset: `D:\Paventra\bda\dataset\raw\India`
+- Execution date: November 1, 2026
+- Python: 3.12.9
+- PySpark: 4.2.0
+- Spark master: `local[*]`
+- Spark was not run on a distributed cluster.
+- A JDK 17 runtime and Hadoop Windows helper were provisioned under
+  `D:\Paventra\bda\tools` only; no system-wide environment variables were changed.
+
+## Dataset inspection results
+
+| Check | Actual result |
+|---|---:|
+| Training images | 7,706 |
+| Test images | 1,959 |
+| Pascal VOC XML files | 7,706 |
+| XML files with zero objects | 3,921 |
+| Images with at least one object | 3,785 |
+| Object annotations | 8,203 |
+| Malformed XML files | 0 |
+| Missing image for XML | 0 |
+| Missing XML for image | 0 |
+| XML filename mismatches | 0 |
+| Byte-identical duplicate image excess | 0 |
+| Byte-identical duplicate XML excess | 0 |
+
+All training images are `.jpg` files and all inspected images/XML files match by
+stem. Every XML file used Pascal VOC `<filename>`, `<size>`, and zero or more
+`<object>` elements with `<name>` and `<bndbox>`.
+
+### Actual class labels
+
+| Label | Annotation count | In requested four classes? |
+|---|---:|:---:|
+| D40 | 3,187 | Yes |
+| D20 | 2,021 | Yes |
+| D00 | 1,555 | Yes |
+| D44 | 1,062 | No |
+| D01 | 179 | No |
+| D10 | 68 | Yes |
+| D43 | 57 | No |
+| D11 | 45 | No |
+| D50 | 28 | No |
+| D0w0 | 1 | No |
+
+The source contains six labels outside the four labels named in the task.
+They were preserved as observed and were not fabricated, discarded, or
+silently remapped.
+
+## Preprocessing results
+
+- Image-level records: **7,706**
+- Object-level records: **8,203**
+- Images with damage: **3,785**
+- Images without damage: **3,921**
+- Preprocessing errors: **0**
+- CSV and Parquet outputs were written for both record levels.
+- Zero-object images remain in `image_records.csv` and `image_records.parquet`.
+- Object records include dimensions, labels, coordinates, bounding-box width,
+  height, and area.
+
+## Spark analytics results
+
+| Metric | Actual result |
+|---|---:|
+| Total images | 7,706 |
+| Total damage annotations | 8,203 |
+| Images with damage | 3,785 |
+| Images without damage | 3,921 |
+| Average annotations per image | 1.0644951985 |
+| Maximum annotations on one image | 14 |
+| Spark startup time | 11.7403 seconds |
+| Spark query execution time | 3.3460 seconds |
+
+Spark materialized image summary, class distribution, top annotated images,
+bounding-box summary, and a text record of the Spark SQL queries/results.
+
+## Pandas versus Spark
+
+The same operation was run against the same object-level Parquet file:
+group by `damage_class`, count annotations, and compute mean bounding-box area.
+
+| Measurement | Result |
+|---|---:|
+| Pandas time including Parquet read | 0.4801 seconds |
+| Spark startup time (separate) | 9.5380 seconds |
+| Spark query time after cache materialization | 1.4479 seconds |
+| Results equivalent | Yes |
+| Spark master | `local[*]` |
+
+The comparison reports startup and query/cache behavior separately and does not
+adjust timings to make Spark appear faster. On this dataset and local machine,
+Pandas is faster end-to-end for this small aggregation once Spark startup is
+included; Spark query execution is reported separately for transparency.
+
+## Validation performed
+
+- Dataset inspection executed successfully.
+- VOC preprocessing executed successfully.
+- All Python modules compiled with `py_compile`.
+- Spark analytics executed successfully with local Spark.
+- Pandas/Spark benchmark executed successfully and returned equivalent results.
+- Output Parquet files were read by both Pandas and Spark.
+- Dashboard source compiles and uses only actual generated outputs.
+- Additive FastAPI BDA integration tests passed: 2/2 focused tests and 59/59
+  full backend tests.
+- Frontend production build passed with TypeScript checking and Vite bundling.
+- The integrated BDA panel is rendered inside the existing coordinator analytics
+  page and reads the coordinator-protected API materializations.
+
+## Paventra integration status
+
+The initial integration is dataset-only and read-only. FastAPI exposes the
+verified offline materializations at `/api/v1/bda/*` for coordinator users;
+Spark is not started from request handlers. The existing report analytics,
+authentication, report workflows, CV/YOLO, Soft Computing/fuzzy logic, repair
+workflow, database models, and Streamlit validation dashboard remain intact.
+The React panel labels the RDD2022 snapshot separately from live Paventra
+reports. Live-report analytics remain a future, separate read-only analysis
+path and no synthetic fields or records were introduced.
+
+## Output locations
+
+- Inspection JSON/report: `outputs\inspection\`
+- Cleaned image/object CSV and Parquet: `outputs\processed\`
+- Spark summaries and query results: `outputs\spark\`
+- Pandas/Spark benchmark: `outputs\benchmark\pandas_vs_spark.json`
+- This report: `outputs\BDA_EXECUTION_REPORT.md`
+
+## Limitations
+
+1. The supplied RDD2022 snapshot includes labels beyond D00, D10, D20, and
+   D40; those labels are real observed source values and remain visible.
+2. No GPS coordinates, city names, dates, traffic data, repair records, or
+   ground-truth maintenance outcomes exist in the supplied XML/image structure,
+   so none were generated.
+3. Spark was executed in local mode and no distributed-cluster performance claim
+   is made.
+4. The benchmark measures one aggregation on this local dataset; it is not a
+   general performance claim for large distributed workloads.
+5. XML parsing validates structure and values but does not independently verify
+   the semantic correctness of each human-generated bounding box.

@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /coordinator
+Disallow: /team
+Disallow: /my-reports
+Allow: /

@@ -1,0 +1,127 @@
+# RDD2022 India Dataset Inspection Report
+
+- Generated (UTC): `2026-11-01T13:04:59.082221+00:00`
+- Dataset root: `D:\Paventra\bda\dataset\raw\India`
+
+## Counts
+
+- Training images: **7706**
+- Test images: **1959**
+- XML annotations: **7706**
+- Object annotations: **8203**
+- Images with at least one object: **3785**
+- Images with zero objects: **3921**
+
+## Class labels found
+
+| Label | Objects | Expected RDD2022 class? |
+|---|---:|:---:|
+| `D00` | 1555 | Yes |
+| `D01` | 179 | No |
+| `D0w0` | 1 | No |
+| `D10` | 68 | Yes |
+| `D11` | 45 | No |
+| `D20` | 2021 | Yes |
+| `D40` | 3187 | Yes |
+| `D43` | 57 | No |
+| `D44` | 1062 | No |
+| `D50` | 28 | No |
+
+The parser preserves every label found in the source XML. The six labels outside the requested four-class set are reported as unexpected and are not silently remapped or removed.
+
+## Integrity checks
+
+- Malformed XML files: **0**
+- XML files without objects: **3921**
+- Missing image for XML: **0**
+- Missing XML for image: **0**
+- XML filename mismatches: **0**
+- Duplicate image excess files: **0**
+- Duplicate XML excess files: **0**
+
+## Annotation structure
+
+The XML files use Pascal VOC structure with `<filename>`, `<size>` (`width`, `height`, `depth`), and zero or more `<object>` elements. Each object contains a `<name>` label and `<bndbox>` coordinates (`xmin`, `ymin`, `xmax`, `ymax`). All source images and annotations are matched by stem in this inspection.
+
+## Representative XML samples
+
+```json
+[
+  {
+    "xml": "India_000000.xml",
+    "declared_filename": "India_000000.jpg",
+    "width": "720",
+    "height": "720",
+    "object_count": 0,
+    "labels": []
+  },
+  {
+    "xml": "India_000001.xml",
+    "declared_filename": "India_000001.jpg",
+    "width": "720",
+    "height": "720",
+    "object_count": 0,
+    "labels": []
+  },
+  {
+    "xml": "India_000002.xml",
+    "declared_filename": "India_000002.jpg",
+    "width": "720",
+    "height": "720",
+    "object_count": 0,
+    "labels": []
+  },
+  {
+    "xml": "India_000003.xml",
+    "declared_filename": "India_000003.jpg",
+    "width": "720",
+    "height": "720",
+    "object_count": 0,
+    "labels": []
+  },
+  {
+    "xml": "India_000005.xml",
+    "declared_filename": "India_000005.jpg",
+    "width": "720",
+    "height": "720",
+    "object_count": 1,
+    "labels": [
+      "D40"
+    ]
+  },
+  {
+    "xml": "India_000007.xml",
+    "declared_filename": "India_000007.jpg",
+    "width": "720",
+    "height": "720",
+    "object_count": 0,
+    "labels": []
+  },
+  {
+    "xml": "India_000010.xml",
+    "declared_filename": "India_000010.jpg",
+    "width": "720",
+    "height": "720",
+    "object_count": 1,
+    "labels": [
+      "D44"
+    ]
+  },
+  {
+    "xml": "India_000011.xml",
+    "declared_filename": "India_000011.jpg",
+    "width": "720",
+    "height": "720",
+    "object_count": 1,
+    "labels": [
+      "D00"
+    ]
+  }
+]
+```
+
+## Limitations
+
+- This report counts files and parses metadata; it does not claim that every annotation is semantically correct.
+- No GPS coordinates, city names, dates, traffic data, repair records, or other fields absent from the source dataset were created.
+- Test images are counted separately because the supplied test directory does not have corresponding training XML annotations.

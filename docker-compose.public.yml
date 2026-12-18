@@ -1,0 +1,22 @@
+# Overlay compose file for a strictly synthetic public demonstration stack.
+# Keeps private/real data in paventra_final_demo_pgdata and paventra_final_demo_uploads completely untouched,
+# while reusing the already-downloaded HuggingFace and Ollama model caches to avoid multi-GB duplicates.
+#
+# Run via scripts/demo/Start-Paventra.ps1 -Mode public
+services:
+  api:
+    container_name: paventra_public-api-1
+  db:
+    container_name: paventra_public-db-1
+  ollama:
+    container_name: paventra_public-ollama-1
+
+volumes:
+  demo_pgdata:
+  demo_uploads:
+  demo_hfcache:
+    external: true
+    name: paventra_final_demo_hfcache
+  demo_ollama:
+    external: true
+    name: paventra_final_demo_ollama

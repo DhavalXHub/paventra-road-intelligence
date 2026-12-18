@@ -1,0 +1,52 @@
+# Render Blueprint: the API runs from the Docker image (backend/Dockerfile, built from the repository root, which
+# is why dockerContext is "." and why the root .dockerignore matters). The frontend is a static site on Vercel
+# (frontend/vercel.json) that calls this API directly through VITE_API_URL.
+#
+# Needs a managed PostgreSQL (DATABASE_URL) and, for uploads that survive restarts, Supabase Storage
+# (STORAGE_BACKEND=supabase) or a persistent disk mounted at UPLOAD_DIR. See "Deployment" in README.md.
+services:
+  - type: web
+    name: paventra-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    # The YOLO model needs more than 512 MB of RAM (PyTorch); with the Copilot's embedding model, more still.
+    # Choose a plan with at least 2 GB (check Render's current plan list). The free plan is not enough.
+    plan: standard
+    # Readiness: database reachable AND schema at the newest migration. A bad release is not switched in.
+    healthCheckPath: /api/ready
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL            # postgresql://... as given by the provider; the app adds the asyncpg driver
+        sync: false
+      - key: CORS_ORIGINS            # your frontend origin, e.g. https://paventra.example.com (no wildcard)
+        sync: false
+      - key: MODEL_ENABLED
+        value: "true"
+      - key: MODEL_CONFIDENCE_THRESHOLD
+        value: "0.35"
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY            # the service_role key (server side only; never in the frontend)
+        sync: false
+      - key: SUPABASE_BUCKET_NAME
+        value: paventra-uploads
+      # The API is reached through Render's proxy: use the real client address for rate limits and lockouts.
+      # Verify after the first deploy that limits are per client, not shared (see README, section 12).
+      - key: BEHIND_TRUSTED_PROXY
+        value: "true"
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: RUN_MIGRATIONS
+        value: "1"
+      - key: HOTSPOT_ANALYSIS_ENABLED
+        value: "false"
+      - key: AI_COPILOT_ENABLED
+        value: "false"
+      - key: GOOGLE_OAUTH_ENABLED
+        value: "false"

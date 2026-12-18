@@ -1,0 +1,87 @@
+{
+  "environment": {
+    "python": "3.12.9",
+    "machine": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+  },
+  "caveat": "synthetic Gaussian clusters on uniform noise; real reports follow roads and are not guaranteed to behave this way",
+  "recovery": [
+    {
+      "noise_fraction": 0.0,
+      "eps_m": 120,
+      "min_reports": 5,
+      "points": 320,
+      "adjusted_rand_index": 1.0,
+      "clusters_planted": 8,
+      "clusters_found": 8,
+      "noise_correctly_left_out": 0.0
+    },
+    {
+      "noise_fraction": 0.0,
+      "eps_m": 60,
+      "min_reports": 5,
+      "points": 320,
+      "adjusted_rand_index": 1.0,
+      "clusters_planted": 8,
+      "clusters_found": 8,
+      "noise_correctly_left_out": 0.0
+    },
+    {
+      "noise_fraction": 0.2,
+      "eps_m": 120,
+      "min_reports": 5,
+      "points": 400,
+      "adjusted_rand_index": 1.0,
+      "clusters_planted": 8,
+      "clusters_found": 8,
+      "noise_correctly_left_out": 1.0
+    },
+    {
+      "noise_fraction": 0.2,
+      "eps_m": 60,
+      "min_reports": 5,
+      "points": 400,
+      "adjusted_rand_index": 1.0,
+      "clusters_planted": 8,
+      "clusters_found": 8,
+      "noise_correctly_left_out": 1.0
+    },
+    {
+      "noise_fraction": 0.5,
+      "eps_m": 120,
+      "min_reports": 5,
+      "points": 640,
+      "adjusted_rand_index": 1.0,
+      "clusters_planted": 8,
+      "clusters_found": 8,
+      "noise_correctly_left_out": 1.0
+    },
+    {
+      "noise_fraction": 0.5,
+      "eps_m": 60,
+      "min_reports": 5,
+      "points": 640,
+      "adjusted_rand_index": 0.996,
+      "clusters_planted": 8,
+      "clusters_found": 8,
+      "noise_correctly_left_out": 0.997
+    }
+  ],
+  "runtime": [
+    {
+      "points": 1000,
+      "seconds": 0.03
+    },
+    {
+      "points": 5000,
+      "seconds": 0.11
+    },
+    {
+      "points": 20000,
+      "seconds": 0.46
+    },
+    {
+      "points": 50000,
+      "seconds": 1.2
+    }
+  ]
+}

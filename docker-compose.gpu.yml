@@ -1,0 +1,11 @@
+# Adds the NVIDIA GPU to the optional local language model. Used automatically by scripts/demo/Enable-LocalLLM.ps1
+# when nvidia-smi is found; it needs Docker Desktop with the WSL 2 backend and a current NVIDIA driver.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

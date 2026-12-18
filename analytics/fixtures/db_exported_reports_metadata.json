@@ -1,0 +1,9 @@
+{
+  "origin": "LIVE_DATABASE_EXPORT",
+  "source_database": "D:\\Paventra\\backend\\paventra.db",
+  "source_table": "reports",
+  "exported_at": "2026-11-01T13:46:11.430311+00:00",
+  "record_count": 286,
+  "valid_priority_count": 4,
+  "missing_priority_count": 282
+}

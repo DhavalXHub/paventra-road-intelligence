@@ -7,20 +7,25 @@ import api from '../../lib/api';
 import { formatNumber, formatInteger } from '../../lib/formatters';
 import { Card, CardHeader, CardTitle } from '../Card';
 import { Skeleton } from '../Feedback';
+import { useDatasetAvailable, DatasetNotIncluded } from './useDatasetAvailable';
 import { AlertTriangle } from 'lucide-react';
 
 const CLASS_COLORS = ['#16a34a','#2563eb','#f59e0b','#f97316','#8b5cf6','#64748b','#ec4899','#0891b2','#7c3aed','#92400e'];
 
 export function BdaAdvancedInsights() {
+  const dataset = useDatasetAvailable();
   const { data, isLoading, isError } = useQuery<Record<string, any>>({
     queryKey: ['bda', 'advanced-analytics'],
     queryFn: () => api.get('/bda/advanced-analytics').then(r => r.data),
     staleTime: 300000,
+    enabled: dataset.ready && dataset.available,
   });
 
+  if (!dataset.ready) return <Skeleton className="h-96" />;
+  if (!dataset.available) return <DatasetNotIncluded what="Advanced Insights" />;
   if (isLoading) return <Skeleton className="h-96" />;
   if (isError || !data) return (
-    <Card><p className="text-sm text-red-600">Advanced analytics unavailable.</p></Card>
+    <Card><p className="text-sm text-red-700">Advanced analytics unavailable.</p></Card>
   );
 
   const classStats = data.class_statistics as Record<string, any>;

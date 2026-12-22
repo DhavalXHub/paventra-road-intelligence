@@ -297,6 +297,11 @@ def test_report_detail_and_team_pages_meet_basic_accessibility(new_page):
 
 @pytest.mark.parametrize("tab", ["Executive Overview", "Dataset Intelligence", "Damage Analytics", "Big Data Processing",
                                  "Advanced Insights", "Benchmarking", "Live Analytics", "Data Explorer"])
+# The record-level dataset is left out of the public demo edition; E2E_BDA_DATASET=0 says this stack is that edition.
+DATASET = os.environ.get("E2E_BDA_DATASET", "1") != "0"
+NEEDS_DATASET = ("Advanced Insights", "Data Explorer")
+
+
 def test_every_analytics_tab_renders_and_is_accessible(new_page, tab):
     page = new_page()
     login(page, *COORD)
@@ -305,6 +310,8 @@ def test_every_analytics_tab_renders_and_is_accessible(new_page, tab):
     expect(page.get_by_role("button", name=tab)).to_have_attribute("aria-current", "page")
     settle(page)
     assert page.get_by_text("Something went wrong").count() == 0   # ErrorBoundary fallback
+    if not DATASET and tab in NEEDS_DATASET:   # a clear note, not an error
+        expect(page.get_by_text("is not part of this edition")).to_be_visible()
     info = page.evaluate(_A11Y_PROBE)
     assert not info["unnamed"], f"{tab}: controls without an accessible name: {info['unnamed']}"
     axe_js = os.environ.get("E2E_AXE_JS")
@@ -316,6 +323,7 @@ def test_every_analytics_tab_renders_and_is_accessible(new_page, tab):
     assert page.problems == []
 
 
+@pytest.mark.skipif(not DATASET, reason="the record-level dataset is not part of this edition")
 def test_bda_csv_export_downloads_with_authentication(new_page):
     page = new_page()
     login(page, *COORD)

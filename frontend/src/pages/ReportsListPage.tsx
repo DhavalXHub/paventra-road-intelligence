@@ -42,7 +42,7 @@ function PriorityPill({ score, label, assessmentStatus }: { score: number | null
   if (assessmentStatus === 'NO_DETECTIONS') {
     return <span className="text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded">No distress found</span>;
   }
-  return <span className="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded animate-pulse">Awaiting assessment</span>;
+  return <span className="inline-flex items-center gap-1.5 text-[11px] text-amber-800 bg-amber-50 px-2 py-0.5 rounded"><span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" aria-hidden="true" />Awaiting assessment</span>;
 }
 
 function AssessmentBadge({ status }: { status?: string | null }) {

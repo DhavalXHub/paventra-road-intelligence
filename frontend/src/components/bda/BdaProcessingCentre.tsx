@@ -9,7 +9,7 @@ function StageRow({ stage, description, status, detail }: {
   stage: string; description: string; status: string; detail?: string;
 }) {
   const Icon = status === 'complete' ? CheckCircle : status === 'missing' ? XCircle : AlertTriangle;
-  const color = status === 'complete' ? 'text-green-700' : status === 'missing' ? 'text-red-600' : 'text-amber-500';
+  const color = status === 'complete' ? 'text-green-700' : status === 'missing' ? 'text-red-700' : 'text-amber-500';
   return (
     <div className="flex items-start gap-3 py-3 border-b border-gray-100 last:border-0">
       <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${color}`} />
@@ -20,7 +20,7 @@ function StageRow({ stage, description, status, detail }: {
       </div>
       <span className={`text-[10px] font-medium rounded px-2 py-0.5 flex-shrink-0 ${
         status === 'complete' ? 'bg-green-50 text-green-700 border border-green-200' :
-        status === 'missing' ? 'bg-red-50 text-red-600 border border-red-200' :
+        status === 'missing' ? 'bg-red-50 text-red-700 border border-red-200' :
         'bg-amber-50 text-amber-700 border border-amber-200'
       }`}>{status}</span>
     </div>
@@ -34,7 +34,7 @@ function FileRow({ name, info }: { name: string; info: any }) {
       <td className="py-1.5 px-3 text-center">
         {info.exists
           ? <CheckCircle className="w-3.5 h-3.5 text-green-700 mx-auto" />
-          : <XCircle className="w-3.5 h-3.5 text-red-600 mx-auto" />}
+          : <XCircle className="w-3.5 h-3.5 text-red-700 mx-auto" />}
       </td>
       <td className="py-1.5 px-3 text-right text-xs text-gray-600">{info.exists ? `${info.size_kb} KB` : '—'}</td>
     </tr>
@@ -50,7 +50,7 @@ export function BdaProcessingCentre() {
 
   if (isLoading) return <Skeleton className="h-96" />;
   if (isError || !data) return (
-    <Card><p className="text-sm text-red-600">Processing status unavailable.</p></Card>
+    <Card><p className="text-sm text-red-700">Processing status unavailable.</p></Card>
   );
 
   const { pipeline_stages, output_files, preprocessing, spark, inspection, execution_report_md } = data;

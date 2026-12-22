@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { Card } from '../Card';
 import { Skeleton } from '../Feedback';
+import { useDatasetAvailable, DatasetNotIncluded } from './useDatasetAvailable';
 import { Search, Download, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const DAMAGE_CLASSES = ['D00','D01','D10','D11','D20','D40','D43','D44','D50','D0w0'];
@@ -42,9 +43,11 @@ export function BdaDataExplorer() {
   if (minObjects) params.set('min_objects', minObjects);
   if (sortBy) params.set('sort_by', sortBy);
 
+  const dataset = useDatasetAvailable();
   const { data, isLoading, isFetching } = useQuery<RecordsResponse>({
     queryKey: ['bda', 'records', recordType, page, search, damageClass, hasDamage, minObjects, sortBy, sortDesc],
     queryFn: () => api.get(`/bda/records?${params}`).then(r => r.data),
+    enabled: dataset.ready && dataset.available,
     placeholderData: (previousData) => previousData,
   });
 
@@ -92,6 +95,9 @@ export function BdaDataExplorer() {
 
   const items = data?.items ?? [];
   const columns = items.length > 0 ? Object.keys(items[0]).filter(k => !k.startsWith('_') && k !== 'image_path' && k !== 'xml_path') : [];
+
+  if (!dataset.ready) return <Skeleton className="h-96" />;
+  if (!dataset.available) return <DatasetNotIncluded what="The Data Explorer" />;
 
   return (
     <div className="space-y-4">

@@ -1,6 +1,7 @@
 """Browser E2E checks for the hardening, privacy, signed media, team edit, admin governance, and deletion flows."""
 from __future__ import annotations
 
+import os
 import re
 import uuid
 
@@ -192,12 +193,13 @@ def test_coordinator_override_rejection_live_copilot_and_inspections(new_page, t
     expect(guest.get_by_text("Rejected").first).to_be_visible()
     expect(guest.get_by_text("Duplicate / outside municipal road boundary")).to_be_visible()
 
-    # 3. Copilot live analytics question in browser
-    coord.goto(f"{BASE}/coordinator/copilot")
-    coord.get_by_label("Your question").fill("How many reports have been registered?")
-    coord.get_by_role("button", name="Ask", exact=True).click()
-    expect(coord.get_by_text("Counted from the live Paventra database").first).to_be_visible(timeout=20000)
-    expect(coord.get_by_text(re.compile(r"There (is|are) \d+ reports? registered in the system"))).to_be_visible()
+    # 3. Copilot live analytics question in browser (only on a stack that has the Copilot switched on)
+    if os.environ.get("E2E_COPILOT_ENABLED", "1") != "0":
+        coord.goto(f"{BASE}/coordinator/copilot")
+        coord.get_by_label("Your question").fill("How many reports have been registered?")
+        coord.get_by_role("button", name="Ask", exact=True).click()
+        expect(coord.get_by_text("Counted from the live Paventra database").first).to_be_visible(timeout=20000)
+        expect(coord.get_by_text(re.compile(r"There (is|are) \d+ reports? registered in the system"))).to_be_visible()
 
     # 4. Video inspections page: reject bogus mp4 signature, accept valid mp4 + json track
     bad_mp4 = tmp_path / "bad.mp4"

@@ -4,8 +4,8 @@ import logging
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
+from sqlalchemy import event, select, func, update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, update as sql_update
 
 from app.models.notification import Notification
 from app.models.user import User, UserRole
@@ -64,6 +64,38 @@ def broadcast_to_user(user_id: str, payload: dict) -> int:
     return delivered
 
 
+def _broadcast_after_commit(db: AsyncSession, user_id: str, payload: dict) -> None:
+    """Hold a live event until the transaction that stored the notification commits.
+
+    Sending at flush time would show a browser a notification that a later error rolls back, and a page that
+    reloads its list on the event could read it before it is visible. Events are dropped on rollback.
+    """
+    sync = db.sync_session
+    sync.info.setdefault("sse_pending", []).append((user_id, payload))
+    if sync.info.get("sse_hooked"):
+        return
+    sync.info["sse_hooked"] = True
+
+    @event.listens_for(sync, "after_commit")
+    def _deliver(session) -> None:
+        for uid, frame in session.info.pop("sse_pending", []):
+            broadcast_to_user(uid, frame)
+
+    @event.listens_for(sync, "after_rollback")
+    def _discard(session) -> None:
+        session.info.pop("sse_pending", None)
+
+
+def describe_report(report) -> str:
+    """One line for a notification body: damage type, severity and where it is."""
+    bits = [(report.damage_type.value if report.damage_type else "road damage").replace("_", " ")]
+    if report.severity:
+        bits.append(f"{report.severity.value} severity")
+    if report.address_hint:
+        bits.append(report.address_hint)
+    return " \u00b7 ".join(bits)
+
+
 async def _is_duplicate(
     db: AsyncSession,
     user_id: Optional[str],
@@ -97,7 +129,7 @@ def _resolve_action_url(notification_type: str, report_id: Optional[str], user_r
     if role_str in ("coordinator", "admin"):
         return f"/coordinator/reports/{report_id}"
     elif role_str == "repair_team":
-        return "/team/jobs"
+        return f"/team/jobs?job={report_id}"
     else:
         return f"/my-reports"
 
@@ -133,18 +165,20 @@ async def create_notification(
 
     resolved_url = action_url or _resolve_action_url(notification_type, report_id, user_role)
 
-    # Real-time SSE push
+    # Real-time push, delivered once the surrounding transaction commits
     if user_id:
         payload = {
             "id": notification.id,
             "title": title,
             "body": body,
             "type": notification_type,
+            "notification_type": notification_type,
+            "is_read": False,
             "report_id": report_id,
             "action_url": resolved_url,
             "created_at": notification.created_at.isoformat(),
         }
-        broadcast_to_user(user_id, payload)
+        _broadcast_after_commit(db, user_id, payload)
 
     return notification
 
@@ -181,7 +215,7 @@ async def notify_coordinators(
             notification_type=notification_type,
             user_id=coord.id,
             report_id=report_id,
-            action_url=action_url or f"/coordinator/reports/{report_id}" if report_id else None,
+            action_url=action_url,
             user_role=UserRole.COORDINATOR,
         )
         if n:
@@ -222,7 +256,7 @@ async def notify_team(
             notification_type=notification_type,
             user_id=member.id,
             report_id=report_id,
-            action_url=action_url or "/team/jobs",
+            action_url=action_url,
             user_role=UserRole.REPAIR_TEAM,
         )
         if n:

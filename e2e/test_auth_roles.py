@@ -11,7 +11,7 @@ import uuid
 
 import pytest
 
-from helpers import ADMIN, BASE, COORD, SKIP_WITHOUT_STACK, TEAM, login
+from helpers import ADMIN, BASE, COORD, SKIP_WITHOUT_STACK, TEAM, login, settle
 
 playwright_sync = pytest.importorskip("playwright.sync_api")
 expect = playwright_sync.expect
@@ -136,7 +136,7 @@ def test_staff_login_lands_on_the_role_home_and_shows_role_navigation(new_page, 
         side = page.get_by_role("navigation").first
         for label in STAFF_NAV:
             expect(side.get_by_role("link", name=label, exact=True)).to_be_visible()
-        expect(page.get_by_role("banner").get_by_role("link", name="Notifications")).to_be_visible()
+        expect(page.get_by_role("banner").get_by_role("button", name=re.compile("Notifications"))).to_be_visible()
 
 
 @pytest.mark.parametrize("role", list(ROLES))
@@ -147,12 +147,12 @@ def test_staff_authorization_matrix_in_the_browser(new_page, role):
     login(page, *creds)
     for route in allowed:
         page.goto(BASE + route)
-        page.wait_for_load_state("networkidle")
+        settle(page)
         expect(page).to_have_url(re.compile(re.escape(route) + r"$"))
         expect(page.locator("h1").first).to_be_visible()
     for route in forbidden:
         page.goto(BASE + route)
-        page.wait_for_load_state("networkidle")
+        settle(page)
         assert not page.url.endswith(route), f"{role} reached {route}"
         # a repair-team user is sent to its own console, not left on a page of another role
         if role == "repair_team":
@@ -234,5 +234,5 @@ def _logout_and_check_protection(page, protected_route):
     page.goto(BASE + protected_route)
     expect(page).to_have_url(re.compile(r"/login$"))
     page.go_back()                                    # the back button must not resurrect the old session
-    page.wait_for_load_state("networkidle")
+    settle(page)
     assert page.evaluate("localStorage.getItem('access_token')") is None

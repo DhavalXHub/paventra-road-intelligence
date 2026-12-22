@@ -3,6 +3,33 @@
 **Status:** both local private mode (`-Mode local`, `http://127.0.0.1:8001` with YOLOv8) and the isolated non-AGPL synthetic public demo (`-Mode public`, `MODEL_ENABLED=false`) are built, hardened, and verified locally and over a live Cloudflare Quick Tunnel HTTPS URL (`https://*.trycloudflare.com`).
 `cloudflared` (`2026.12.1`) is verified at `%USERPROFILE%\.paventra\bin\cloudflared.exe`. Public exposure runs **only** through `Invoke-LaunchGate.ps1 -Mode public ... -ConfirmPublicLaunch` and shuts down cleanly via `Stop-Paventra.ps1`.
 
+## 0. Docker-free route (current, works without Docker Desktop installed)
+
+`scripts\host\Start-HostedDemo.ps1` runs the API with the real YOLOv8 model, a persistent SQLite database and the
+built frontend straight on Windows (`http://127.0.0.1:8001`), and `scripts\host\Start-Tunnel.ps1` publishes it on a
+free `https://*.trycloudflare.com` address, writes that address to `PUBLIC_ORIGIN` and restarts the server so CORS
+matches. `Stop-Tunnel.ps1` and `Stop-HostedDemo.ps1` undo both. Install the Python packages with
+`pip install -r backend/requirements.txt -c backend/constraints.txt` (CPU PyTorch from
+`https://download.pytorch.org/whl/cpu`). Google sign-in needs the printed address added under *Authorized JavaScript
+origins* each time the tunnel address changes ([`GOOGLE_SIGNIN_SETUP.md`](GOOGLE_SIGNIN_SETUP.md)); until then the
+button is off (`Set-GoogleSignIn.ps1 -State on|off`). The Docker sections below describe the older, optional route.
+
+**Is everything running?** `scripts\host\Status-Hosted.ps1` shows the server, the public address, Google sign-in,
+the last backup and free disk space on one screen, and marks anything that needs fixing.
+
+**A new public address can take a long time to appear.** Cloudflare publishes a fresh quick-tunnel name after a delay
+that ranged from seconds to about 20 minutes. Until then the address answers "could not be resolved" even though the
+tunnel is connected, and Windows caches that answer. `Start-Tunnel.ps1` therefore waits up to 15 minutes, asks a
+public resolver directly, and clears the local cache once the name exists. Do not keep restarting the tunnel while
+you wait: every restart creates a new name that has to be published again. The site works at
+`http://localhost:8001` the whole time.
+
+**Backups.** `scripts\host\Backup-Hosted.ps1` copies the live database with SQLite's online backup API, checks the
+copy and zips the uploads into `%USERPROFILE%\.paventra\backups\scheduled\<time>\`, keeping the newest 14. Run it
+yourself, or schedule it once with
+`schtasks /Create /TN "Paventra daily backup" /SC DAILY /ST 03:00 /TR "powershell -NoProfile -ExecutionPolicy Bypass -File D:\Paventra_Final\scripts\host\Backup-Hosted.ps1 -Python D:\Paventra_env\venv\Scripts\python.exe"`.
+The laptop must be awake at that time; the site itself is offline whenever the laptop sleeps.
+
 ## 1. Architecture decision (total budget: ₹0)
 
 | Candidate | Cost / card | Stability & limits | Suitability for full Paventra |
@@ -94,7 +121,7 @@ In `%USERPROFILE%\.paventra\public-demo.env`:
 - **Backend inside `paventra-api:public` (no `ultralytics`/weights) against disposable PostgreSQL 16:** **395 passed, 2 `xfail`, 0 failed** (`4` local-only `ml/`/`Dockerfile` hygiene tests ignored on the stripped public image and separately verified **45 passed, 0 failed** inside `paventra-api:local` -> **440 passed, 2 `xfail`, 0 failed** combined).
 - **Playwright E2E against `paventra-api:public` (`MODEL_ENABLED=false`, Hotspots + Copilot ON, PostgreSQL 16):** **76 passed, 2 skipped** (expected feature-off checks), **0 failed** (verified YOLO-disabled manual severity override -> Mamdani fuzzy prioritization, auth/RBAC, privacy/notices, signed media, team completion, admin deletion, BDA tabs, accessibility).
 - **Stop & restart recovery (local + external HTTPS):** Verified container stop/restart (`Stop-Paventra.ps1 -IncludeContainers` → `Start-Paventra.ps1`, and `docker stop paventra_public-api-1 paventra_public-db-1` → `Start-Paventra.ps1 -Mode public`) while confirming PostgreSQL rows, Copilot knowledge base (`1` doc / `73` chunks), and signed media photos (`200`, rejected tampered signature `403`) persisted cleanly over the live Cloudflare HTTPS tunnel.
-- **Live public HTTPS tunnel checks (`https://*.trycloudflare.com`):** All 11 Chromium + API checks passed with 0 console errors and 0 server 5xx responses (`Public Demo Mode` homepage notice, `/privacy` displaying confirmed `dhavalt9991@gmail.com` and 365-day approved retention with auto-deletion disabled, `/THIRD_PARTY_NOTICES.txt` `200`, `/api/docs` & `/uploads/` `404`, HSTS/CSP/XFO security headers, anonymous tracking without GPS leak, anonymous report submission, coordinator manual triage override → Mamdani fuzzy priority score, DBSCAN hotspots map, Copilot live SQL + Ollama RAG + unsupported question refusal, Repair Team job view + RBAC guard, Admin governance + cleanup deletion). *Note:* Free `*.trycloudflare.com` subdomains change on restart and experienced transient Cloudflare DNS propagation delay during partial edge outage before resolving.
+- **Live public HTTPS tunnel checks (`https://*.trycloudflare.com`):** All 11 Chromium + API checks passed with 0 console errors and 0 server 5xx responses (`Public Demo Mode` homepage notice, `/privacy` displaying the confirmed privacy contact and 365-day approved retention with auto-deletion disabled, `/THIRD_PARTY_NOTICES.txt` `200`, `/api/docs` & `/uploads/` `404`, HSTS/CSP/XFO security headers, anonymous tracking without GPS leak, anonymous report submission, coordinator manual triage override → Mamdani fuzzy priority score, DBSCAN hotspots map, Copilot live SQL + Ollama RAG + unsupported question refusal, Repair Team job view + RBAC guard, Admin governance + cleanup deletion). *Note:* Free `*.trycloudflare.com` subdomains change on restart and experienced transient Cloudflare DNS propagation delay during partial edge outage before resolving.
 
 ## 6. First-time setup (new machine)
 
@@ -108,7 +135,7 @@ In `%USERPROFILE%\.paventra\public-demo.env`:
 
 ## 7. Troubleshooting
 
-- **`ERR_CONNECTION_REFUSED` on `http://127.0.0.1:8001`:** Start Docker Desktop, then run `Start-Paventra.ps1` and `Status-Paventra.ps1`.
+- **`ERR_CONNECTION_REFUSED` on `http://127.0.0.1:8001`:** the server is not running. Without Docker run `scripts\host\Start-HostedDemo.ps1`; with Docker start Docker Desktop, then run `Start-Paventra.ps1` and `Status-Paventra.ps1`.
 - **Gate reports `BLOCKED`:** Read the table printed by `Invoke-LaunchGate.ps1`. Do not bypass failed checks; resolve them cleanly.
 - **Public photos fail after 1 hour:** Signed URLs expire after `MEDIA_URL_TTL_SECONDS` (default 3600 s); refresh the report page to issue fresh links.
 - **Copilot says `model server could not be reached`:** Verify `ollama` is running with `Status-Paventra.ps1`; the Copilot gracefully falls back to cited passages only when Ollama is unavailable.

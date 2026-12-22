@@ -59,6 +59,7 @@ own road photographs (for example through `E2E_IMAGE`) and Copilot documents.
 | Admin governance | `/coordinator/admin` account management (create, change role, activate/deactivate), non-secret config snapshot, retention preview, audit log, admin-only report deletion with media cleanup | Complete, tested |
 | Privacy controls | `/privacy` live policy notice, private HMAC-signed photo links in production, exact GPS omitted from `/track/{ref}`, configurable retention policy pending owner approval | Complete, tested |
 | Repair workflow | Team sees its own jobs, starts, uploads proof, marks complete; coordinator verifies and resolves | Complete, tested end to end in a real browser |
+| Live notifications | A bell with an unread count in every signed-in header, pop-ups that arrive without a reload, and the count in the tab title. Coordinators hear about new reports, finished repairs and started work; crews hear about new work orders, reassignment, send-backs and verification; citizens hear about status changes | Complete, tested in two real browser windows |
 | Video inspections | Upload a survey video, extract frames, detect damage, drop repeated sightings of one defect | Present in the code and covered by backend tests |
 | Duplicate detection | Distance, time, damage type and image similarity decide whether two reports are the same defect | Complete, tested |
 | BDA pages | A stored snapshot of an offline Spark analysis of the RDD2022 India dataset | Static snapshot, nothing recomputed |
@@ -111,7 +112,16 @@ the page the user happens to see.
 - `/coordinator` dashboard, with `reports` (queue with the **fuzzy explanation** and admin-only delete), `map`,
   `inspections`, `teams` (create/edit/deactivate), `notifications`, `analytics` (including **BDA** pages),
   `copilot` (when enabled), and `admin` (admin-only governance)
-- `/team/jobs` repair work orders, `/my-reports` citizen history
+- `/team/jobs` repair work orders: newest assignment first, summary counts, filters (open / awaiting check / completed),
+  search, sort (newest, priority, target date, severity), overdue and "new" markers, directions, and the coordinator's
+  reason when a repair is sent back. `/my-reports` citizen history
+
+**Live notifications.** The server pushes each notification to the open browser over a Server-Sent Events stream
+(`GET /api/v1/notifications/stream`, authenticated with the normal bearer token) and also stores it, so nothing is lost
+when a page is closed. An event is sent only after the database commit, so a rolled-back change is never announced.
+The browser reconnects with a growing delay, restarts a connection that has gone silent (for example after the laptop
+sleeps), and polls every 30 seconds while the stream is down. `GET /api/v1/notifications` lists the stored ones.
+Desktop alerts are optional and ask permission first.
 - `/api/docs` interactive API documentation (enabled in local/dev; disabled by default in production)
 
 ---
@@ -395,6 +405,24 @@ cd frontend ; npm test ; npx tsc -b ; npm run lint ; npm run build
 python -m pytest e2e -q
 ```
 
+**Latest verified results, no-Docker route (2026-12-22, branch `integration/hotspots-copilot`, Windows, SQLite, real YOLOv8 CPU):**
+
+| Check | Result |
+|---|---|
+| Backend full suite (`pytest`) | **472 passed, 6 skipped, 2 `xfail`, 0 failed**; `pip check` clean |
+| Browser E2E (Playwright + real Chrome, axe-core on every public and coordinator page, Copilot and Hotspots on, `fake_llm_server`) | **76 passed, 2 skipped** (expected feature-off checks), **0 failed** |
+| Frontend | TypeScript clean, **18/18 unit tests**, production build OK, lint has warnings only (no errors) |
+| Lighthouse (home, report, login, track) | accessibility **100**, best practices **100**, SEO **100**, performance **95 to 99** (home 98 on repeat runs) |
+| Load test (`autocannon`, 50 connections, 10 s) | `/api/health` ~1350 req/s, `/` ~530 req/s, static JS ~410 req/s; **0 errors, 0 non-2xx**; p99 under 230 ms |
+| Full lifecycle smoke test (real YOLO, submit, verify, assign, complete, track, audit, hotspots, role guards) | **20/20**, on `localhost` and through the public tunnel |
+| Secrets | `check_secrets.py` passed; `gitleaks` over all 17 commits and the working tree: no leaks (config in `.gitleaks.toml`) |
+| Backup | `scripts/host/Backup-Hosted.ps1`: SQLite online backup, `integrity_check` ok, uploads zipped |
+
+Not verified: Google sign-in end to end (needs the tunnel address registered in Google Cloud Console), and the public
+address changes whenever the tunnel restarts.
+
+Earlier results with Docker (kept for reference):
+
 **Latest verified results (2026-12-17, branch `integration/hotspots-copilot`, Windows + Docker Desktop Linux container + disposable PostgreSQL 16):**
 
 | Check | Result |
@@ -424,20 +452,37 @@ expired sessions, accessibility (axe, WCAG 2 A and AA) and every BDA tab. One in
 
 ## 12. Deployment
 
+**No Docker needed (current route).** The server runs directly on Windows in production mode, with a persistent SQLite
+database and the built frontend, and is published on a free HTTPS address with a Cloudflare Quick Tunnel:
+
+```powershell
+cd frontend ; npm ci ; npm run build ; cd ..                     # once, builds frontend/dist
+powershell -ExecutionPolicy Bypass -File scripts\host\Start-HostedDemo.ps1 -Python <path-to>\python.exe   # http://127.0.0.1:8001
+powershell -ExecutionPolicy Bypass -File scripts\host\Start-Tunnel.ps1     -Python <path-to>\python.exe   # public https://*.trycloudflare.com address
+powershell -ExecutionPolicy Bypass -File scripts\host\Stop-Tunnel.ps1                                      # take it offline again
+powershell -ExecutionPolicy Bypass -File scripts\host\Stop-HostedDemo.ps1
+```
+
+Data and secrets stay outside the repository in `%USERPROFILE%\.paventra\hosted\`. The address changes on every tunnel
+start, and Google sign-in needs that exact address listed under *Authorized JavaScript origins*
+([`docs/GOOGLE_SIGNIN_SETUP.md`](docs/GOOGLE_SIGNIN_SETUP.md)). The scripts under `scripts/demo/` and the
+`docker-compose*.yml` files are the optional Docker route below; nothing in the app depends on them.
+
 **For the ₹0 laptop-hosted Docker deployment with isolated `-Mode local` vs `-Mode public` synthetic data, safe start/stop/status/launch-gate scripts, see [`docs/FREE_DEPLOYMENT.md`](docs/FREE_DEPLOYMENT.md).**
 **For the paid-host architecture (Render/Vercel/Supabase), see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).**
 **For licensing findings (AGPL-3.0, Hippocratic-2.1, Qwen Research vs Apache-2.0, RDD2022 CC BY 4.0) and public-GitHub IP-protection options, see [`docs/LICENSING_AND_DECISIONS.md`](docs/LICENSING_AND_DECISIONS.md).**
 
 The route is a Docker image (`backend/Dockerfile`, built from the repository root) for the API, a managed PostgreSQL,
-Supabase Storage for uploads and a static frontend on Vercel (`frontend/vercel.json`). `render.yaml` describes the API
-service. The entrypoint runs `alembic upgrade head` before it starts the server. Deployed environments refuse to
+Supabase Storage for uploads and a static frontend on Vercel (`frontend/vercel.json`). `render.paid.yaml` describes the API
+service (full AI stack, 2 GB or more). `render.yaml` is the free-plan demo edition (512 MB, synthetic data, no YOLO model or
+Copilot), set up step by step in `docs/RENDER_FREE_DEPLOY.md`. The entrypoint runs `alembic upgrade head` before it starts the server. Deployed environments refuse to
 start with a weak `SECRET_KEY`, a wildcard or local-only `CORS_ORIGINS`, or `STORAGE_BACKEND=supabase` without
 credentials, and `/api/ready` is only healthy when the database answers and its schema is at the newest migration. The
 root `.dockerignore` keeps `.env` files, databases and uploads out of the image, `pip` installs with
 `constraints.txt` (the unconstrained requirements do not resolve), and the YOLO weights are checked against a pinned
 SHA-256 at build time and before they are loaded. `docker-compose.yml` only starts a local PostgreSQL for development.
 
-**Never deployed.** The Docker image builds and runs locally (see [`docs/FREE_DEPLOYMENT.md`](docs/FREE_DEPLOYMENT.md), which also holds the free, run-it-on-your-own-computer route). Two limits to know before hosting:
+**Hosting status.** Not on a paid or permanent host. It is served from a laptop through a free tunnel (route above), so it is online only while that computer is on. The Docker image is only needed for a cloud host such as Render. Two limits to know before hosting:
 video inspections are stored on local disk only, and rate limits are per process, so run a single instance.
 
 ---

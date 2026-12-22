@@ -39,7 +39,9 @@ from app.services.storage import storage_service
 from app.services.vision.assessment_pipeline import (
     run_automatic_assessment, reset_ai_assessment, derive_traffic_exposure, derive_safety_urgency,
 )
-from app.services.notifications.service import create_notification
+from app.services.notifications.service import (
+    create_notification, describe_report, notify_coordinators, notify_team, notify_user,
+)
 from app.services.duplicate_detection.detector import find_duplicate_candidates as _find_dupes
 from app.services.geospatial.distance import validate_coordinates, haversine_distance
 from app.services.media.validation import enforce_upload_size, read_upload_bounded, safe_upload_name, validate_image_bytes
@@ -321,6 +323,21 @@ async def submit_report(
             await db.commit()
         except Exception:
             pass
+
+    # Tell the coordinators a new report is waiting for triage (also for anonymous submissions).
+    try:
+        await notify_coordinators(
+            db,
+            title=f"New report {ref}",
+            body=describe_report(report),
+            notification_type="new_report",
+            report_id=report.id,
+            exclude_user_id=current_user.id if current_user else None,
+        )
+        await db.commit()
+    except Exception:
+        logger.warning("Could not notify coordinators of new report %s", ref, exc_info=True)
+        await db.rollback()
 
     return SubmitConfirmation(
         public_ref=ref,
@@ -780,6 +797,32 @@ async def update_status(
     )
     db.add(audit)
 
+    # Tell the assigned crew what the coordinator decided about their job.
+    try:
+        team_id = (
+            await db.execute(select(RepairAssignment.team_id).where(RepairAssignment.report_id == report.id))
+        ).scalar_one_or_none()
+        if team_id and new_status == ReportStatus.RESOLVED:
+            await notify_team(
+                db, team_id=team_id, title=f"Repair verified: {report.public_ref}",
+                body="The coordinator checked your evidence and closed this job. Thank you.",
+                notification_type="repair_verified", report_id=report.id, exclude_user_id=current_user.id,
+            )
+        elif team_id and old_status == ReportStatus.PENDING_VERIFICATION and new_status == ReportStatus.IN_PROGRESS:
+            await notify_team(
+                db, team_id=team_id, title=f"Repair sent back: {report.public_ref}",
+                body="The coordinator needs more work or better evidence." + (f" Reason: {body.reason}" if body.reason else ""),
+                notification_type="completion_rejected", report_id=report.id, exclude_user_id=current_user.id,
+            )
+        elif team_id and new_status == ReportStatus.REJECTED:
+            await notify_team(
+                db, team_id=team_id, title=f"Work order cancelled: {report.public_ref}",
+                body="The coordinator closed this report. No repair is needed." + (f" Reason: {body.reason}" if body.reason else ""),
+                notification_type="assignment_withdrawn", report_id=report.id, exclude_user_id=current_user.id,
+            )
+    except Exception:
+        logger.warning("Could not notify the crew about %s", report.public_ref, exc_info=True)
+
     # Notify submitter if they have an account
     if report.submitter_id:
         try:
@@ -1159,6 +1202,7 @@ async def assign_report(
     # NOTE: always use report.id here; `report_id` may be a public reference (PAV-...).
     existing_assign = await db.execute(select(RepairAssignment).where(RepairAssignment.report_id == report.id))
     existing = existing_assign.scalar_one_or_none()
+    previous_team_id = existing.team_id if existing else None
     if existing:
         await db.delete(existing)
         await db.flush()
@@ -1193,6 +1237,32 @@ async def assign_report(
         details={"team_id": body.team_id, "team_name": team.name},
     )
     db.add(audit)
+
+    try:
+        text = describe_report(report)
+        if body.target_date:
+            text += f". Target date {body.target_date:%d %b %Y}"
+        if body.notes:
+            text += f". Instructions: {body.notes}"
+        await notify_team(
+            db, team_id=body.team_id, title=f"New work order {report.public_ref}", body=text,
+            notification_type="assignment", report_id=report.id,
+        )
+        if previous_team_id and previous_team_id != body.team_id:
+            await notify_team(
+                db, team_id=previous_team_id, title=f"Work order {report.public_ref} reassigned",
+                body="The coordinator moved this job to another team. You no longer need to act on it.",
+                notification_type="assignment_withdrawn", report_id=report.id,
+            )
+        if report.submitter_id:
+            await notify_user(
+                db, user_id=report.submitter_id, report_id=report.id,
+                title=f"Report {report.public_ref} updated",
+                body="A repair crew has been assigned to your report.",
+                notification_type="status_change",
+            )
+    except Exception:
+        logger.warning("Could not create assignment notifications for %s", report.public_ref, exc_info=True)
     await db.commit()
 
     return {"report_id": report.id, "team": team.name, "status": ReportStatus.ASSIGNED.value}
@@ -1250,14 +1320,24 @@ async def get_duplicate_candidates(
         raise HTTPException(status_code=404, detail="Report not found")
 
     # Fetch other open reports to compare against (use report.id so public_ref lookups exclude self)
+    # Only reports near the same spot can be duplicates (the detector's radius is 50 m), so the database narrows the
+    # field with a box about 2 km wide instead of reading an arbitrary 500 rows: with more open reports than that, a
+    # real duplicate would otherwise be missed. Without coordinates, fall back to the newest reports.
+    conditions = [
+        Report.id != report.id,
+        Report.status.in_([
+            ReportStatus.SUBMITTED, ReportStatus.UNDER_REVIEW,
+            ReportStatus.VERIFIED, ReportStatus.ASSIGNED, ReportStatus.IN_PROGRESS,
+        ]),
+    ]
+    if report.latitude is not None and report.longitude is not None:
+        box = 0.02  # degrees; about 2.2 km of latitude and always wider than 50 m of longitude outside the polar circles
+        conditions += [
+            Report.latitude.between(report.latitude - box, report.latitude + box),
+            Report.longitude.between(report.longitude - box, report.longitude + box),
+        ]
     candidates_q = await db.execute(
-        select(Report).where(
-            Report.id != report.id,
-            Report.status.in_([
-                ReportStatus.SUBMITTED, ReportStatus.UNDER_REVIEW,
-                ReportStatus.VERIFIED, ReportStatus.ASSIGNED, ReportStatus.IN_PROGRESS,
-            ])
-        ).limit(500)
+        select(Report).where(*conditions).order_by(Report.created_at.desc()).limit(500)
     )
     other_reports = candidates_q.scalars().all()
 
@@ -1432,6 +1512,14 @@ async def submit_completion(
         details={"has_photo": photo_path is not None, "notes": notes},
     )
     db.add(audit)
+    try:
+        await notify_coordinators(
+            db, title=f"Repair completed: {report.public_ref}",
+            body=f"{describe_report(report)}. The crew uploaded after-repair evidence and is waiting for your check.",
+            notification_type="completion_submitted", report_id=report.id, exclude_user_id=current_user.id,
+        )
+    except Exception:
+        logger.warning("Could not notify coordinators of completion for %s", report.public_ref, exc_info=True)
     await db.commit()
     return {"status": ReportStatus.PENDING_VERIFICATION.value, "photo_uploaded": photo_path is not None}
 

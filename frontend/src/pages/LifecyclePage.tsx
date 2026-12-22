@@ -14,6 +14,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { PublicHeader } from '../components/PublicHeader';
+import { CURRENT_YEAR } from '../lib/site';
 
 type StageId = 'submitted' | 'under_review' | 'assigned' | 'in_progress' | 'resolved' | 'rejected' | 'duplicate';
 
@@ -184,8 +185,7 @@ export default function LifecyclePage() {
             Report lifecycle
           </h1>
           <p className="text-lg text-white/80 max-w-2xl mx-auto">
-            Every Paventra report follows a transparent, audited state machine — from first
-            submission to verified repair. Explore each stage below.
+            Every report moves through the same stages, from the first photo to a verified repair, and each change is logged. Each stage is explained below.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link
@@ -418,7 +418,7 @@ export default function LifecyclePage() {
 
       {/* Footer */}
       <footer className="border-t border-stone-200 py-6 px-4 bg-white text-center text-xs text-stone-500">
-        © {new Date().getFullYear()} Paventra — Road Damage Intelligence.
+        © {CURRENT_YEAR} Paventra.
         <span className="mx-2">·</span>
         <Link to="/how-it-works" className="hover:text-stone-700">How it works</Link>
         <span className="mx-2">·</span>

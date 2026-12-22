@@ -7,6 +7,7 @@ from sqlalchemy import String, Text, DateTime, Enum, Integer, Float, JSON, Forei
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
+from app.db.types import UTCDateTime
 
 
 class InspectionStatus(str, PyEnum):
@@ -37,10 +38,10 @@ class InspectionJob(Base):
     gps_track_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        UTCDateTime(), default=lambda: datetime.now(timezone.utc), nullable=False
     )
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     submitted_by: Mapped["User"] = relationship("User", foreign_keys=[submitted_by_id])  # noqa: F821
     frames: Mapped[list["InspectionFrame"]] = relationship(
@@ -64,6 +65,6 @@ class InspectionFrame(Base):
     is_duplicate: Mapped[bool] = mapped_column(Boolean, default=False)
     report_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("reports.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        UTCDateTime(), default=lambda: datetime.now(timezone.utc), nullable=False
     )
     job: Mapped["InspectionJob"] = relationship("InspectionJob", back_populates="frames")

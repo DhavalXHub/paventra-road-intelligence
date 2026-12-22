@@ -408,7 +408,7 @@ export default function ReportDetailPage() {
                 <div className="p-4 bg-purple-50/50 border border-purple-200 rounded-lg space-y-3">
                   <h4 className="text-xs font-bold text-purple-900">{report.ai_assessment_state === 'ai_assessed' ? 'Correct the AI assessment' : 'Verify severity manually'}</h4>
                   <p className="text-[11px] text-purple-700">
-                    Overrides must have an auditable justification. The original AI scores remain preserved for transparency.
+                    An override needs a written reason. The original model scores are kept next to it.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Select
@@ -692,7 +692,12 @@ export default function ReportDetailPage() {
                       <p className="text-gray-500 text-[11px]">Actor: {ev.actor_email}</p>
                     )}
                     {ev.details && Object.keys(ev.details).length > 0 && (
-                      <div className="text-[11px] text-gray-600 font-mono bg-white p-1.5 rounded border border-gray-100 mt-1 overflow-x-auto">
+                      <div
+                        tabIndex={0}
+                        role="region"
+                        aria-label="Event details"
+                        className="text-[11px] text-gray-600 font-mono bg-white p-1.5 rounded border border-gray-100 mt-1 overflow-x-auto"
+                      >
                         {JSON.stringify(ev.details)}
                       </div>
                     )}

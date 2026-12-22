@@ -1,4 +1,6 @@
 """Unit tests for duplicate detection service across all four operational scenarios."""
+import uuid
+import pytest
 from datetime import datetime, timezone, timedelta
 from app.services.duplicate_detection.detector import (
     find_duplicate_candidates,
@@ -144,3 +146,31 @@ def test_image_perceptual_hash_similarity():
     h4 = "0000ffff0000ffff"
     sim3 = compute_image_similarity_from_hashes(h1, h4)
     assert sim3 == 0.0
+
+
+@pytest.mark.asyncio
+async def test_a_duplicate_is_found_even_when_hundreds_of_other_reports_are_open():
+    """The candidate lookup must narrow by place in the database, not read an arbitrary 500 open reports."""
+    from app.db.database import AsyncSessionLocal
+    from app.models.report import Report, ReportSource, ReportStatus, DamageType
+    from app.models.user import UserRole
+    from support import client, make_user
+
+    boss = await make_user(UserRole.COORDINATOR)
+    async with AsyncSessionLocal() as db:
+        db.add_all([
+            Report(public_ref=f"PAV-{uuid.uuid4().hex[:8].upper()}", source=ReportSource.CITIZEN, status=ReportStatus.SUBMITTED,
+                   damage_type=DamageType.POTHOLE, latitude=40.0 + i * 0.0001, longitude=10.0)   # far from the pair below
+            for i in range(520)
+        ])
+        a = Report(public_ref=f"PAV-{uuid.uuid4().hex[:8].upper()}", source=ReportSource.CITIZEN, status=ReportStatus.SUBMITTED,
+                   damage_type=DamageType.POTHOLE, latitude=-33.8700, longitude=151.2100)
+        b = Report(public_ref=f"PAV-{uuid.uuid4().hex[:8].upper()}", source=ReportSource.CITIZEN, status=ReportStatus.SUBMITTED,
+                   damage_type=DamageType.POTHOLE, latitude=-33.8700, longitude=151.2100)
+        db.add_all([a, b])
+        await db.commit()
+        a_id, b_id = a.id, b.id
+    async with client() as c:
+        res = await c.get(f"/api/v1/reports/{a_id}/duplicates", headers=boss.headers)
+    assert res.status_code == 200
+    assert any(d["id"] == b_id for d in res.json())

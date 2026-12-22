@@ -2,10 +2,14 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
+import { NotificationsProvider } from './features/notifications/NotificationsContext';
+import { useNotifications } from './features/notifications/notificationsCore';
+import { ToastHost } from './components/ToastHost';
 import { CoordinatorLayout } from './components/CoordinatorLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SourceFooter } from './components/SourceFooter';
 import { getAuthorizedRedirect } from './features/auth/routing';
+import { titleForPath } from './lib/pageTitle';
 
 // Pages are loaded per route so that e.g. charts and maps are only downloaded where they are used
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -39,6 +43,17 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+/** Keeps the browser tab title in step with the page that is open. */
+function RouteTitle() {
+  const { pathname } = useLocation();
+  const { unread } = useNotifications();
+  React.useEffect(() => {
+    // "(2) Work orders · Paventra": the count shows in the tab even when another tab is in front.
+    document.title = `${unread > 0 ? `(${unread > 9 ? '9+' : unread}) ` : ''}${titleForPath(pathname)}`;
+  }, [pathname, unread]);
+  return null;
+}
 
 function FullScreenLoading({ message = 'Loading Paventra...' }: { message?: string }) {
   return (
@@ -122,6 +137,8 @@ function App() {
       <ErrorBoundary>
         <AuthProvider>
           <BrowserRouter>
+            <NotificationsProvider>
+            <RouteTitle />
             <Suspense fallback={<FullScreenLoading />}>
             <Routes>
               {/* Public */}
@@ -144,6 +161,8 @@ function App() {
             </Routes>
             </Suspense>
             <SourceFooter />
+            <ToastHost />
+            </NotificationsProvider>
           </BrowserRouter>
         </AuthProvider>
       </ErrorBoundary>

@@ -1,12 +1,12 @@
 import axios from 'axios';
 import { endsSession, SESSION_EXPIRED_EVENT } from './session';
 
-const apiBase = import.meta.env.VITE_API_URL
+export const API_BASE = import.meta.env.VITE_API_URL
   ? `${import.meta.env.VITE_API_URL.replace(/\/+$/, '')}/api/v1`
   : '/api/v1';
 
 const api = axios.create({
-  baseURL: apiBase,
+  baseURL: API_BASE,
   headers: { 'Content-Type': 'application/json' },
 });
 

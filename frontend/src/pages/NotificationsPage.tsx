@@ -1,6 +1,8 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, CheckCheck, AlertCircle, Info, CheckCircle2 } from 'lucide-react';
+import { Bell, CheckCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { NotificationIcon } from '../components/NotificationBell';
 import api from '../lib/api';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -15,17 +17,12 @@ interface Notification {
   is_read: boolean;
   created_at: string;
   report_id: string | null;
+  action_url?: string | null;
 }
-
-const TYPE_ICON: Record<string, React.ReactNode> = {
-  report_submitted: <CheckCircle2 className="w-4 h-4 text-accent" />,
-  status_change: <Info className="w-4 h-4 text-blue-600" />,
-  assignment: <AlertCircle className="w-4 h-4 text-amber-500" />,
-  default: <Bell className="w-4 h-4 text-gray-500" />,
-};
 
 export default function NotificationsPage() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
 
   const { data, isLoading } = useQuery<Notification[]>({
     queryKey: ['notifications'],
@@ -89,11 +86,22 @@ export default function NotificationsPage() {
                 }`}
               >
                 <div className="mt-0.5 flex-shrink-0">
-                  {TYPE_ICON[n.notification_type] ?? TYPE_ICON.default}
+                  <NotificationIcon type={n.notification_type} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className={`text-sm ${!n.is_read ? 'font-medium text-gray-900' : 'text-gray-700'}`}>
-                    {n.title}
+                    {n.action_url ? (
+                      <button
+                        type="button"
+                        className="text-left hover:underline focus:outline-none focus-visible:underline"
+                        onClick={() => {
+                          if (!n.is_read) markReadMutation.mutate(n.id);
+                          navigate(n.action_url!);
+                        }}
+                      >
+                        {n.title}
+                      </button>
+                    ) : n.title}
                   </p>
                   <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{n.body}</p>
                   <p className="text-xs text-gray-500 mt-1">{formatRelative(n.created_at)}</p>

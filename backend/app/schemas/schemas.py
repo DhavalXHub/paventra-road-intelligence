@@ -305,6 +305,7 @@ class NotificationOut(BaseModel):
     notification_type: str
     is_read: bool
     report_id: Optional[str]
+    action_url: Optional[str] = None
     created_at: datetime
     read_at: Optional[datetime]
 

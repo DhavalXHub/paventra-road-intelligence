@@ -20,7 +20,9 @@ def new_page(browser):
     contexts = []
 
     def make(geo: bool = True):
-        kwargs = dict(viewport={"width": 1280, "height": 900})
+        # axe-core is injected as an inline script, which the site's strict CSP rightly blocks, so the test browser
+        # skips the policy only when it is asked to run axe.
+        kwargs = dict(viewport={"width": 1280, "height": 900}, bypass_csp=bool(os.environ.get("E2E_AXE_JS")))
         if geo:
             kwargs.update(geolocation={"latitude": 12.9716, "longitude": 77.5946}, permissions=["geolocation"])
         ctx = browser.new_context(**kwargs)

@@ -1,52 +1,70 @@
-# Render Blueprint: the API runs from the Docker image (backend/Dockerfile, built from the repository root, which
-# is why dockerContext is "." and why the root .dockerignore matters). The frontend is a static site on Vercel
-# (frontend/vercel.json) that calls this API directly through VITE_API_URL.
+# Render Blueprint, FREE plan: one Python web service (no Docker) that serves the API and the React app from one address, no card.
 #
-# Needs a managed PostgreSQL (DATABASE_URL) and, for uploads that survive restarts, Supabase Storage
-# (STORAGE_BACKEND=supabase) or a persistent disk mounted at UPLOAD_DIR. See "Deployment" in README.md.
+# What the free plan means (so nobody is surprised):
+#   * 512 MB RAM, so this is the "lean" image: no PyTorch, no YOLO model, no Copilot embeddings. Damage assessment is
+#     manual (the fuzzy priority engine and hotspot analysis still run). The full AI stack needs render.paid.yaml.
+#   * It sleeps after 15 minutes without visitors; the next visit takes about a minute to wake it.
+#   * The disk is wiped on every restart, so the database is SQLite that is rebuilt with synthetic demo data at start
+#     (SEED_PUBLIC_DEMO=1). Nothing a visitor adds is kept. Never put real citizens' data here.
+#
+# It builds with scripts/render-build.sh and starts with backend/start.sh.
+# Setup steps: docs/RENDER_FREE_DEPLOY.md.
 services:
   - type: web
-    name: paventra-api
-    runtime: docker
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: .
-    # The YOLO model needs more than 512 MB of RAM (PyTorch); with the Copilot's embedding model, more still.
-    # Choose a plan with at least 2 GB (check Render's current plan list). The free plan is not enough.
-    plan: standard
-    # Readiness: database reachable AND schema at the newest migration. A bad release is not switched in.
+    name: paventra
+    runtime: python
+    plan: free
+    buildCommand: sh scripts/render-build.sh
+    startCommand: cd backend && sh start.sh
     healthCheckPath: /api/ready
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
       - key: ENVIRONMENT
         value: production
       - key: SECRET_KEY
         generateValue: true
-      - key: DATABASE_URL            # postgresql://... as given by the provider; the app adds the asyncpg driver
-        sync: false
-      - key: CORS_ORIGINS            # your frontend origin, e.g. https://paventra.example.com (no wildcard)
-        sync: false
-      - key: MODEL_ENABLED
-        value: "true"
-      - key: MODEL_CONFIDENCE_THRESHOLD
-        value: "0.35"
       - key: STORAGE_BACKEND
-        value: supabase
-      - key: SUPABASE_URL
+        value: local
+      - key: MODEL_ENABLED
+        value: "false"
+      - key: AI_COPILOT_ENABLED
+        value: "false"
+      - key: HOTSPOT_ANALYSIS_ENABLED
+        value: "true"
+      - key: SEED_PUBLIC_DEMO
+        value: "1"
+      # Demo logins. You choose them in the Render dashboard (12+ characters) and can show them to visitors.
+      - key: SEED_COORDINATOR_PASSWORD
         sync: false
-      - key: SUPABASE_KEY            # the service_role key (server side only; never in the frontend)
+      - key: SEED_TEAM_PASSWORD
         sync: false
-      - key: SUPABASE_BUCKET_NAME
-        value: paventra-uploads
-      # The API is reached through Render's proxy: use the real client address for rate limits and lockouts.
-      # Verify after the first deploy that limits are per client, not shared (see README, section 12).
+      - key: SEED_CITIZEN_PASSWORD
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      # Shown on the /privacy page. Use an address you are happy to publish.
+      - key: PRIVACY_CONTACT
+        sync: false
+      - key: RETENTION_POLICY_APPROVED
+        value: "true"
+      - key: DATA_RETENTION_DAYS
+        value: "365"
+      - key: DEMO_HOSTED_NOTICE
+        value: "Public demo on a free host: it sleeps when idle (the first visit can take about a minute), it restarts with synthetic sample data, and nothing you add is kept. Damage assessment is manual here (the AI detector is off on this host). Do not upload photos showing people, faces, number plates or private property."
+      - key: PUBLIC_UPLOADS_ENABLED
+        value: "false"
+      - key: ENABLE_API_DOCS
+        value: "false"
+      # Render's proxy sits in front: use the real client address for rate limits and lockouts.
       - key: BEHIND_TRUSTED_PROXY
         value: "true"
       - key: TRUSTED_PROXY_HOPS
         value: "1"
       - key: RUN_MIGRATIONS
         value: "1"
-      - key: HOTSPOT_ANALYSIS_ENABLED
-        value: "false"
-      - key: AI_COPILOT_ENABLED
-        value: "false"
+      # Google sign-in: after the first deploy, add the site address to the OAuth client, then set these two.
       - key: GOOGLE_OAUTH_ENABLED
         value: "false"
+      - key: GOOGLE_CLIENT_ID
+        sync: false

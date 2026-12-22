@@ -6,6 +6,7 @@ from sqlalchemy import String, Text, DateTime, JSON, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
+from app.db.types import UTCDateTime
 
 
 class AuditEvent(Base):
@@ -19,6 +20,6 @@ class AuditEvent(Base):
     resource_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
+        UTCDateTime(), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
     )
     actor: Mapped["User | None"] = relationship("User", back_populates="audit_events")  # noqa: F821

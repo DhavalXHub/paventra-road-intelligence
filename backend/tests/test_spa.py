@@ -60,3 +60,19 @@ def test_cannot_read_outside_the_dist_folder(dist, path):
     app, _ = _app(dist)
     r = TestClient(app).get("/" + path)
     assert "outside the dist folder" not in r.text
+
+
+def test_head_requests_to_pages_succeed(dist):
+    """Uptime monitors and link checkers send HEAD; a 405 would make a healthy site look broken."""
+    app, _ = _app(dist)
+    c = TestClient(app)
+    for path in ("/", "/report", "/assets/app.js", "/favicon.svg"):
+        assert c.head(path).status_code == 200, path
+
+
+def test_cache_headers_fit_each_kind_of_file(dist):
+    app, _ = _app(dist)
+    c = TestClient(app)
+    assert c.get("/assets/app.js").headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert c.get("/").headers["cache-control"] == "no-cache", "the shell must never be cached, it names the hashed files"
+    assert "max-age=3600" in c.get("/favicon.svg").headers["cache-control"]

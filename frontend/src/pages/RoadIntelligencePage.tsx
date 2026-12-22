@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PublicHeader } from '../components/PublicHeader';
 import { usePrivacyPolicy } from '../lib/usePrivacyPolicy';
+import { CURRENT_YEAR } from '../lib/site';
 
 const pillars = [
   {
@@ -262,7 +263,7 @@ export default function RoadIntelligencePage() {
             Data flow overview
           </h2>
           <p className="text-stone-500 text-center mb-10 text-sm">
-            From citizen upload to coordinator action in one continuous pipeline.
+            From the citizen photo to the coordinator decision.
           </p>
 
           <div className="flex flex-col sm:flex-row items-stretch gap-0">
@@ -303,10 +304,7 @@ export default function RoadIntelligencePage() {
             Built for academic rigour &amp; practical trust
           </h2>
           <p className="text-stone-600 mb-6 leading-relaxed">
-            Every AI decision in Paventra is explainable. The fuzzy engine logs which rules
-            activated, what membership degrees each input achieved, and how the centroid defuzzification
-            arrived at the final score. Coordinators see a plain-English narrative alongside every
-            severity badge.
+            The priority score can be explained. The fuzzy engine records which rules fired and how each input was rated before it reached the final score, and coordinators see a plain-English summary next to every severity badge.
           </p>
           <Link
             to="/coordinator/analytics"
@@ -320,7 +318,7 @@ export default function RoadIntelligencePage() {
 
       {/* Footer */}
       <footer className="border-t border-stone-200 py-6 px-4 bg-white text-center text-xs text-stone-500">
-        © {new Date().getFullYear()} Paventra — Road Damage Intelligence.
+        © {CURRENT_YEAR} Paventra.
         <span className="mx-2">·</span>
         <Link to="/how-it-works" className="hover:text-stone-700">How it works</Link>
         <span className="mx-2">·</span>

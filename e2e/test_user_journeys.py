@@ -29,7 +29,7 @@ import pytest
 
 from helpers import (  # noqa: E402  (shared constants and helpers)
     ADMIN, BASE, CITIZEN_PASSWORD, COORD, EVIDENCE, IMAGE, REPO, SKIP_WITHOUT_STACK, TEAM, TEAM_NAME,
-    login, submit_report,
+    login, settle, submit_report,
 )
 
 playwright_sync = pytest.importorskip("playwright.sync_api")
@@ -252,7 +252,7 @@ _COORDINATOR_ROUTES = ["/coordinator", "/coordinator/reports", "/coordinator/ins
 
 def _check_page_a11y(page, route):
     page.goto(BASE + route)
-    page.wait_for_load_state("networkidle")
+    settle(page)
     info = page.evaluate(_A11Y_PROBE)
     assert info["lang"], f"{route}: <html lang> missing"
     assert info["title"].strip(), f"{route}: document title missing"
@@ -303,7 +303,7 @@ def test_every_analytics_tab_renders_and_is_accessible(new_page, tab):
     page.goto(BASE + "/coordinator/analytics")
     page.get_by_role("button", name=tab).click()
     expect(page.get_by_role("button", name=tab)).to_have_attribute("aria-current", "page")
-    page.wait_for_load_state("networkidle")
+    settle(page)
     assert page.get_by_text("Something went wrong").count() == 0   # ErrorBoundary fallback
     info = page.evaluate(_A11Y_PROBE)
     assert not info["unnamed"], f"{tab}: controls without an accessible name: {info['unnamed']}"
@@ -335,7 +335,7 @@ def test_google_identity_script_is_not_loaded_unless_google_login_is_enabled(new
     page.on("request", lambda r: requests.append(r.url))
     page.goto(BASE + "/")
     page.goto(BASE + "/login")
-    page.wait_for_load_state("networkidle")
+    settle(page)
     cfg = page.evaluate("fetch('/api/v1/auth/config').then(r => r.json())")
     if not cfg.get("google_enabled"):
         assert not [u for u in requests if "accounts.google.com" in u]

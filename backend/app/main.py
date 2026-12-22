@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.core.config import INSECURE_SECRET_KEYS, settings
 from app.db.database import init_db
@@ -131,6 +132,23 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
+
+
+class _TextOnlyGZip:
+    """Compress JSON, HTML, JS and CSS. Photos and videos are already compressed, so they are left alone."""
+
+    def __init__(self, app):
+        self._app = app
+        self._gzip = GZipMiddleware(app, minimum_size=1024)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and not scope["path"].startswith(("/api/v1/media", "/uploads", "/api/v1/notifications/stream")):
+            await self._gzip(scope, receive, send)
+        else:
+            await self._app(scope, receive, send)
+
+
+app.add_middleware(_TextOnlyGZip)
 
 # API routes
 PREFIX = "/api/v1"

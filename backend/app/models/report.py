@@ -10,6 +10,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
+from app.db.types import UTCDateTime
 
 
 class ReportStatus(str, PyEnum):
@@ -89,29 +90,29 @@ class Report(Base):
 
     assessment_status: Mapped[str | None] = mapped_column(String(50), nullable=True, default="PENDING")
     ai_model_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    ai_assessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ai_assessed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     original_severity: Mapped[SeverityLevel | None] = mapped_column(Enum(SeverityLevel), nullable=True)
     original_priority_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     override_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     override_by_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id"), nullable=True)
-    override_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    override_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     inspection_frame_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
     review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     reviewed_by_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id"), nullable=True)
-    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
+        UTCDateTime(), default=lambda: datetime.now(timezone.utc), nullable=False, index=True
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
-    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     submitter: Mapped["User"] = relationship(  # noqa: F821
         "User", back_populates="reports", foreign_keys=[submitter_id]
@@ -155,7 +156,7 @@ class MediaAsset(Base):
     asset_type: Mapped[str] = mapped_column(String(50), nullable=False, default="report_photo")
     annotated_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     uploaded_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        UTCDateTime(), default=lambda: datetime.now(timezone.utc), nullable=False
     )
     report: Mapped["Report"] = relationship("Report", back_populates="media_assets")
 
@@ -172,7 +173,7 @@ class ReportStatusHistory(Base):
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     changed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        UTCDateTime(), default=lambda: datetime.now(timezone.utc), nullable=False
     )
     report: Mapped["Report"] = relationship("Report", back_populates="status_history")
     changed_by: Mapped["User | None"] = relationship("User", foreign_keys=[changed_by_id])  # noqa: F821
@@ -185,15 +186,15 @@ class RepairAssignment(Base):
     report_id: Mapped[str] = mapped_column(String(36), ForeignKey("reports.id"), nullable=False, unique=True)
     team_id: Mapped[str] = mapped_column(String(36), ForeignKey("repair_teams.id"), nullable=False)
     assigned_by_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
-    target_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    target_date: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     completion_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     completion_photo_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     assigned_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        UTCDateTime(), default=lambda: datetime.now(timezone.utc), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False,
@@ -217,7 +218,7 @@ class FuzzyPriorityAssessment(Base):
     top_contributing_factors: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     baseline_score: Mapped[float] = mapped_column(Float, nullable=False)
     computed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        UTCDateTime(), default=lambda: datetime.now(timezone.utc), nullable=False
     )
     report: Mapped["Report"] = relationship("Report", back_populates="priority_assessment")
 
@@ -238,7 +239,7 @@ class DuplicateLink(Base):
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     confirmed_by_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
+        UTCDateTime(), default=lambda: datetime.now(timezone.utc), nullable=False
     )
     primary_report: Mapped["Report"] = relationship(
         "Report", foreign_keys=[primary_report_id], back_populates="duplicate_links_primary"

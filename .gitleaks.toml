@@ -1,0 +1,16 @@
+title = "Paventra secret scan"
+
+[extend]
+useDefault = true
+
+# Throwaway credentials for the disposable stack that CI creates and destroys on every run.
+[[allowlists]]
+description = "CI-only test passwords"
+paths = ['''\.github/workflows/ci\.yml$''']
+regexes = ['''ci-[A-Za-z]+-Passw0rd(-123)?''']
+
+# A Docker container name that the key-name heuristic mistakes for a key.
+[[allowlists]]
+description = "container name, not a secret"
+paths = ['''scripts/demo/_DemoMode\.ps1$''']
+regexes = ['''ApiContainer\s*=\s*"[a-z0-9_-]+"''']

@@ -152,7 +152,7 @@ export default function RegisterPage() {
 
       {/* Footer */}
       <footer className="max-w-md w-full mx-auto text-center pt-6 text-[11px] text-stone-600">
-        Paventra Civic Road Intelligence Platform
+        Paventra · open-source road reporting
       </footer>
     </div>
   );

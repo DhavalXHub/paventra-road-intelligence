@@ -22,7 +22,10 @@ Staff accounts are never created through Google.
 - A Google client ID is configured in `backend\.env` (git-ignored). Google answers
   *"The given origin is not allowed for the given client ID"* for `http://localhost:5173`, so **the origin is not
   registered on that client yet**, and sign-in cannot complete.
-- The Docker stacks (private and public) have Google **off**, so the button is hidden there.
+- On the laptop-hosted site (no Docker) Google is **off** until the tunnel address is registered, so visitors never
+  see a button that cannot work. `scripts\host\Start-Tunnel.ps1` switches it off for every new address, and
+  `scripts\host\Set-GoogleSignIn.ps1 -State on` switches it on once the address is listed (step D).
+- The older Docker stacks also have Google **off** by default.
 
 ## Steps in Google Cloud Console (free, about 5 minutes)
 
@@ -45,15 +48,20 @@ consent screen). No billing is needed anywhere.
 Under **Authorized JavaScript origins** add, one per line, exactly:
 - `http://localhost:5173`
 - `http://localhost:8001`
-- `https://advocacy-coding-habits-ruth.trycloudflare.com`
+- the public address that `Start-Tunnel.ps1` printed (it is also saved in `%USERPROFILE%\.paventra\tunnel.url`);
+  it looks like `https://some-random-words.trycloudflare.com` and changes every time the tunnel starts
 
 **Authorized redirect URIs: leave empty.** Paventra uses Google's pop-up/ID-token flow, which never redirects to
 the site and never uses a client secret. Save; it can take a few minutes to apply.
 
-**D. Turn it on** for the public stack once A to C are saved:
-`powershell -ExecutionPolicy Bypass -File scripts\demo\Enable-GoogleSignIn.ps1 -Mode public`
-(it reads the client ID from `backend\.env`, recreates only the API container, keeps all data and prints the
-origin that must be registered).
+**D. Turn it on** once A to C are saved (no Docker):
+`powershell -ExecutionPolicy Bypass -File scripts\host\Set-GoogleSignIn.ps1 -State on -Python <path-to>\python.exe`
+It changes only `GOOGLE_OAUTH_ENABLED` in `%USERPROFILE%\.paventra\hosted\hosted.env` and restarts the server; the
+tunnel address stays the same. Confirm with `curl <address>/api/v1/auth/config` (`google_enabled` must be `true`)
+and then sign in with a test user from step B.
+
+With the older Docker stack the equivalent is
+`powershell -ExecutionPolicy Bypass -File scripts\demo\Enable-GoogleSignIn.ps1 -Mode public`.
 
 ## Why no domain is needed (and what Testing mode means)
 

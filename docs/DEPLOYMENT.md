@@ -17,7 +17,7 @@ Render web service  ── Docker image built from backend/Dockerfile, build con
 ```
 
 Why Docker: the API reads three folders next to `backend/` (`ml/` weights, `bda/outputs/` snapshot, `knowledge/`
-corpus). A service rooted at `backend/` cannot see them; the image copies all of them. `render.yaml` uses the Docker
+corpus). A service rooted at `backend/` cannot see them; the image copies all of them. `render.paid.yaml` (the full edition; `render.yaml` is the free demo edition, see RENDER_FREE_DEPLOY.md) uses the Docker
 runtime for that reason.
 
 What the image contains (verified by replicating the build, section 8): the code, the pinned dependencies
@@ -41,13 +41,13 @@ corpus. It does **not** contain `.env` files, databases, uploads, tests, the fro
 ## 3. Environment variables (API)
 
 Required in production (the app refuses to start without them): `ENVIRONMENT=production`, `SECRET_KEY` (>= 32 random
-characters; `render.yaml` generates one), `DATABASE_URL`, `CORS_ORIGINS` (comma-separated or JSON list; `*` and
+characters; `render.paid.yaml` generates one), `DATABASE_URL`, `CORS_ORIGINS` (comma-separated or JSON list; `*` and
 local-only lists are refused), and, because `STORAGE_BACKEND=supabase`, `SUPABASE_URL` and `SUPABASE_KEY`.
 
 A provider's `postgres://` or `postgresql://` URL is accepted as given: the app adds the asyncpg driver and turns
 `sslmode=` into `ssl=`.
 
-Defaults that matter: `MODEL_ENABLED=true` (set in `render.yaml`), `HOTSPOT_ANALYSIS_ENABLED=false`,
+Defaults that matter: `MODEL_ENABLED=true` (set in `render.paid.yaml`), `HOTSPOT_ANALYSIS_ENABLED=false`,
 `AI_COPILOT_ENABLED=false`, `RUN_MIGRATIONS=1`, `BEHIND_TRUSTED_PROXY=true` with `TRUSTED_PROXY_HOPS=1`. Everything
 else is documented in `backend/.env.example`. Put secrets in the host's secret store, never in the repository or image.
 

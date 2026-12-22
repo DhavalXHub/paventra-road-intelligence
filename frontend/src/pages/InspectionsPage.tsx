@@ -297,7 +297,7 @@ export default function InspectionsPage() {
                       </div>
 
                       {j.error_message && (
-                        <p className="mt-2 text-xs text-red-600 bg-red-50 p-2 rounded">
+                        <p className="mt-2 text-xs text-red-800 bg-red-50 p-2 rounded">
                           {j.error_message}
                         </p>
                       )}

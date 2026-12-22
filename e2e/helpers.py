@@ -27,6 +27,16 @@ CITIZEN_PASSWORD = "Citizen-Pass-" + uuid.uuid4().hex[:6]
 
 ADMIN = (os.environ.get("E2E_ADMIN_EMAIL", "admin@paventra.local"), os.environ.get("E2E_ADMIN_PASSWORD", ""))
 
+def settle(page, quiet_ms: int = 800) -> None:
+    """Wait until the page has finished loading and rendered its heading.
+
+    Playwright's "networkidle" never happens on a signed-in page: the live notification stream stays open on purpose.
+    """
+    page.wait_for_load_state("load")
+    page.locator("h1").first.wait_for(state="visible")
+    page.wait_for_timeout(quiet_ms)
+
+
 def login(page, email: str, password: str, expect_success: bool = True):
     page.goto(f"{BASE}/login")
     page.fill("input[type=email]", email)

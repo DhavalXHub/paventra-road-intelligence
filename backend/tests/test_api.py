@@ -794,3 +794,27 @@ async def test_role_isolation_and_identity_resolution():
         # Citizen CANNOT access teams list
         cit_teams = await client.get("/api/v1/teams", headers={"Authorization": f"Bearer {cit_token}"})
         assert cit_teams.status_code == 403
+
+
+def test_text_is_compressed_but_photos_are_not():
+    from fastapi import FastAPI
+    from fastapi.responses import PlainTextResponse
+    from fastapi.testclient import TestClient
+    from app.main import _TextOnlyGZip
+
+    probe = FastAPI()
+
+    @probe.get("/api/v1/report-list")
+    async def listing():
+        return PlainTextResponse("road damage " * 500)
+
+    @probe.get("/api/v1/media/reports/photo.jpg")
+    async def photo():
+        return PlainTextResponse("road damage " * 500, media_type="image/jpeg")
+
+    probe.add_middleware(_TextOnlyGZip)
+    client = TestClient(probe)
+    text = client.get("/api/v1/report-list", headers={"Accept-Encoding": "gzip"})
+    media = client.get("/api/v1/media/reports/photo.jpg", headers={"Accept-Encoding": "gzip"})
+    assert text.headers.get("content-encoding") == "gzip"
+    assert media.headers.get("content-encoding") is None

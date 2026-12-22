@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MapPin, User, Menu, X, ArrowRight, LogOut } from 'lucide-react';
 import { useAuth } from '../features/auth/AuthContext';
+import { NotificationBell } from './NotificationBell';
 
 export function PublicHeader({ current }: { current?: 'home' | 'report' | 'track' | 'account' | 'how-it-works' | 'road-intelligence' | 'lifecycle' }) {
   const { isAuthenticated, isCoordinator, isRepairTeam, user, logout } = useAuth();
@@ -108,6 +109,7 @@ export function PublicHeader({ current }: { current?: 'home' | 'report' | 'track
             {/* Auth / Account */}
             {isAuthenticated ? (
               <div className="flex items-center gap-3">
+                <NotificationBell viewAllHref={isCoordinator ? '/coordinator/notifications' : undefined} />
                 <Link
                   to={accountHref}
                   className="flex items-center gap-1.5 text-stone-700 hover:text-[#14462a] transition-colors"
@@ -164,6 +166,7 @@ export function PublicHeader({ current }: { current?: 'home' | 'report' | 'track
 
           {/* Mobile Menu Button */}
           <div className="flex md:hidden items-center gap-2">
+            {isAuthenticated && <NotificationBell viewAllHref={isCoordinator ? '/coordinator/notifications' : undefined} />}
             <Link
               to="/report"
               className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#14462a] text-white text-xs font-semibold hover:bg-[#0f3620] transition-colors"

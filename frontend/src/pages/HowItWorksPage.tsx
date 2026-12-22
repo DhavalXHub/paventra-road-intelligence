@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PublicHeader } from '../components/PublicHeader';
 import { usePrivacyPolicy } from '../lib/usePrivacyPolicy';
+import { CURRENT_YEAR } from '../lib/site';
 
 const steps = [
   {
@@ -34,7 +35,7 @@ const steps = [
     icon: MapPin,
     title: 'Pin the location',
     description:
-      'Your device location is read automatically via the Geolocation API. Drag the map pin to correct it, or type an address for precision.',
+      'Your phone location is filled in automatically. Drag the map pin to correct it, or type an address.',
     detail:
       'Coordinates are stored as WGS-84 latitude/longitude and displayed on the live damage map visible to coordinators.',
     color: 'bg-sky-50 border-sky-200 text-sky-700',
@@ -69,7 +70,7 @@ const steps = [
     description:
       'A 23-rule (+ 1 default fallback) Mamdani Fuzzy Inference System evaluates confirmed severity, corridor traffic exposure, unresolved wait duration, and safety urgency to compute a continuous priority score (0–100) with linguistic labels.',
     detail:
-      'Instead of a single rigid threshold, Mamdani centroid defuzzification weighs compounding risk factors and generates a readable explanation alongside every score.',
+      'Instead of one fixed cut-off, a fuzzy-logic engine weighs several risk factors together and gives a short written explanation with every score.',
     color: 'bg-emerald-50 border-emerald-200 text-emerald-700',
     iconBg: 'bg-emerald-100',
   },
@@ -203,7 +204,7 @@ export default function HowItWorksPage() {
         <div className="max-w-5xl mx-auto">
           <h2 className="text-2xl font-bold text-stone-900 mb-2 text-center">The 10-step pipeline</h2>
           <p className="text-stone-500 text-center mb-12">
-            Every report moves through the same transparent, AI-assisted pipeline.
+            Every report goes through the same ten steps.
           </p>
 
           <div className="space-y-6">
@@ -272,7 +273,7 @@ export default function HowItWorksPage() {
 
       {/* Footer */}
       <footer className="border-t border-stone-200 py-6 px-4 bg-white text-center text-xs text-stone-500">
-        © {new Date().getFullYear()} Paventra — Road Damage Intelligence.
+        © {CURRENT_YEAR} Paventra.
         <span className="mx-2">·</span>
         <Link to="/how-it-works" className="hover:text-stone-700">How it works</Link>
         <span className="mx-2">·</span>

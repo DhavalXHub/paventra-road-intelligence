@@ -1,7 +1,10 @@
 # Multi-stage Paventra build.
 # INSTALL_YOLO=true  -> full local/private image (includes YOLOv8n + ultralytics + RDD2022 weights).
 # INSTALL_YOLO=false -> public showcase deployment image (NO ultralytics, NO AGPL weights).
+# LEAN=true          -> also leave out PyTorch and sentence-transformers, so the image fits a 512 MB free host
+#                       (render.yaml). Only valid together with MODEL_ENABLED=false and AI_COPILOT_ENABLED=false.
 ARG INSTALL_YOLO=true
+ARG LEAN=false
 
 # Stage 1: build the React app. VITE_API_URL is deliberately NOT set, so the browser calls the same origin that served
 # the page (the API serves it, see FRONTEND_DIST_DIR below).
@@ -36,19 +39,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Install CPU PyTorch first to leverage Docker build cache
+# Install CPU PyTorch first to leverage Docker build cache (skipped for the lean free-host image)
+ARG LEAN=false
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir torch torchvision --extra-index-url https://download.pytorch.org/whl/cpu
+    if [ "$LEAN" != "true" ]; then \
+        pip install --no-cache-dir torch torchvision --extra-index-url https://download.pytorch.org/whl/cpu; \
+    fi
 
 # Conditional YOLO exclusion starts AFTER PyTorch cache layer
 ARG INSTALL_YOLO=true
 
 # Install backend dependencies (omit AGPL ultralytics packages when INSTALL_YOLO=false)
 COPY backend/requirements.txt backend/constraints.txt /app/
-RUN if [ "$INSTALL_YOLO" = "true" ]; then \
+RUN if [ "$INSTALL_YOLO" = "true" ] && [ "$LEAN" != "true" ]; then \
         pip install --no-cache-dir -r requirements.txt -c constraints.txt; \
     else \
-        grep -v -E '^[[:space:]]*ultralytics' requirements.txt > /tmp/requirements.public.txt && \
+        if [ "$LEAN" = "true" ]; then SKIP='ultralytics|sentence-transformers'; else SKIP='ultralytics'; fi && \
+        grep -v -E "^[[:space:]]*($SKIP)" requirements.txt > /tmp/requirements.public.txt && \
         pip install --no-cache-dir -r /tmp/requirements.public.txt -c constraints.txt && \
         rm -f /tmp/requirements.public.txt; \
     fi
@@ -77,9 +84,9 @@ ENV HF_HOME=/app/.cache/huggingface \
     YOLO_CONFIG_DIR=/app/.config/Ultralytics \
     MPLCONFIGDIR=/tmp/matplotlib \
     FRONTEND_DIST_DIR=/app/frontend_dist
-RUN mkdir -p uploads/reports uploads/completions uploads/inspections "$HF_HOME" "$YOLO_CONFIG_DIR" \
+RUN mkdir -p uploads/reports uploads/completions uploads/inspections /app/data "$HF_HOME" "$YOLO_CONFIG_DIR" \
     && useradd --system --uid 10001 --home-dir /app paventra \
-    && chown -R paventra:paventra /app/backend/uploads "$HF_HOME" "$YOLO_CONFIG_DIR"
+    && chown -R paventra:paventra /app/backend/uploads /app/data "$HF_HOME" "$YOLO_CONFIG_DIR"
 USER paventra
 
 EXPOSE 8000

@@ -10,7 +10,7 @@ import json
 
 from app.core.access import require_job_access, resolve_report
 from app.core.config import settings
-from app.core.deps import get_db, get_current_user, require_coordinator, require_team_or_above
+from app.core.deps import get_db, get_current_user, get_stream_user_id, require_coordinator, require_team_or_above
 from app.core.rate_limiter import enforce_rate_limit
 from app.models.user import User, UserRole
 from app.models.team import RepairTeam
@@ -19,7 +19,8 @@ from app.models.audit import AuditEvent
 from sqlalchemy.orm import selectinload
 from app.schemas.schemas import TeamCreate, TeamUpdate, TeamOut, NotificationOut, AnalyticsSummary, TrendPoint
 from app.services.notifications.service import (
-    SSE_CLOSED, create_notification, get_notifications, mark_read, subscribe_sse, unsubscribe_sse
+    SSE_CLOSED, create_notification, describe_report, get_notifications, mark_read, notify_coordinators,
+    notify_user, subscribe_sse, unsubscribe_sse,
 )
 from app.services.analytics.summary import get_summary_stats, get_trends
 
@@ -106,6 +107,9 @@ async def list_my_repair_jobs(
             selectinload(RepairAssignment.report).selectinload(Report.media_assets),
             selectinload(RepairAssignment.team),
         )
+        # The newest job from the coordinator comes first; the id keeps the order stable for equal timestamps.
+        .order_by(RepairAssignment.assigned_at.desc(), RepairAssignment.id.desc())
+        .limit(300)
     )
     if current_user.role == UserRole.REPAIR_TEAM:
         # Fail closed: a crew account without a team must never see other teams' jobs.
@@ -114,11 +118,29 @@ async def list_my_repair_jobs(
         q = q.where(RepairAssignment.team_id == current_user.team_id)
 
     rows = (await db.execute(q)).scalars().all()
+
+    # When a coordinator sends a finished repair back, the crew should see why. Newest such decision per report.
+    sent_back: dict[str, ReportStatusHistory] = {}
+    report_ids = [a.report_id for a in rows]
+    if report_ids:
+        history = await db.execute(
+            select(ReportStatusHistory)
+            .where(
+                ReportStatusHistory.report_id.in_(report_ids),
+                ReportStatusHistory.from_status == ReportStatus.PENDING_VERIFICATION.value,
+                ReportStatusHistory.to_status == ReportStatus.IN_PROGRESS.value,
+            )
+            .order_by(ReportStatusHistory.changed_at.asc())
+        )
+        for h in history.scalars():
+            sent_back[h.report_id] = h
+
     out = []
     for a in rows:
         r = a.report
         if not r:
             continue
+        back = sent_back.get(r.id) if r.status in (ReportStatus.IN_PROGRESS, ReportStatus.ASSIGNED) else None
         out.append({
             "assignment_id": a.id,
             "report_id": r.id,
@@ -136,6 +158,12 @@ async def list_my_repair_jobs(
             "assignment_notes": a.notes,
             "completion_notes": a.completion_notes,
             "assigned_at": a.assigned_at.isoformat(),
+            "priority_score": r.priority_score,
+            "priority_label": (r.priority_explanation or {}).get("label"),
+            "reported_at": r.created_at.isoformat() if r.created_at else None,
+            "resolved_at": r.resolved_at.isoformat() if r.resolved_at else None,
+            "sent_back_reason": (back.reason or back.notes) if back else None,
+            "sent_back_at": back.changed_at.isoformat() if back else None,
             "media_assets": [
                 {
                     "id": m.id,
@@ -185,6 +213,22 @@ async def start_repair_job(
         details={"status": "in_progress"},
     )
     db.add(audit)
+    try:
+        team = await db.get(RepairTeam, current_user.team_id) if current_user.team_id else None
+        await notify_coordinators(
+            db, title=f"Work started: {report.public_ref}",
+            body=f"{team.name if team else 'The repair crew'} began on-site work. {describe_report(report)}",
+            notification_type="work_started", report_id=report.id, exclude_user_id=current_user.id,
+        )
+        if report.submitter_id:
+            await notify_user(
+                db, user_id=report.submitter_id, report_id=report.id,
+                title=f"Report {report.public_ref} updated",
+                body="Repair work has started at the location you reported.",
+                notification_type="status_change",
+            )
+    except Exception:
+        logger.warning("Could not create work-started notifications for %s", report.public_ref, exc_info=True)
     await db.commit()
     return {"status": "in_progress", "report_id": report.id}
 
@@ -199,7 +243,7 @@ async def list_notifications(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return await get_notifications(db, current_user.id, unread_only=unread_only)
+    return await get_notifications(db, current_user.id, user_role=current_user.role, unread_only=unread_only)
 
 
 @notifications_router.patch("/{notification_id}/read")
@@ -232,29 +276,31 @@ async def read_all_notifications(
 
 
 @notifications_router.get("/stream")
-async def notification_stream(current_user: User = Depends(get_current_user)):
-    queue = subscribe_sse(current_user.id)
+async def notification_stream(user_id: str = Depends(get_stream_user_id)):
+    queue = subscribe_sse(user_id)
 
     async def event_generator():
         try:
+            # First bytes: tells the browser the stream is open and how long to wait before it reconnects.
+            yield "retry: 5000\n: connected\n\n"
             while True:
                 try:
-                    payload = await asyncio.wait_for(queue.get(), timeout=30.0)
+                    payload = await asyncio.wait_for(queue.get(), timeout=20.0)
                     if payload is SSE_CLOSED:      # evicted by a newer stream of the same user
                         return
-                    yield f"data: {json.dumps(payload)}\n\n"
+                    yield f"id: {payload.get('id', '')}\ndata: {json.dumps(payload)}\n\n"
                 except asyncio.TimeoutError:
-                    yield ": heartbeat\n\n"
+                    yield ": heartbeat\n\n"   # keeps proxies and the tunnel from closing an idle stream
         except asyncio.CancelledError:
             pass
         finally:
-            unsubscribe_sse(current_user.id, queue)
+            unsubscribe_sse(user_id, queue)
 
     return StreamingResponse(
         event_generator(),
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-cache, no-transform",
             "X-Accel-Buffering": "no",
         },
     )

@@ -44,22 +44,22 @@ interface BenchmarkResponse {
 
 const PRESETS = [
   {
-    name: '🚨 School Zone Pothole',
+    name: 'School Zone Pothole',
     desc: 'High severity + high pedestrian safety urgency',
     values: { severity: 8.5, traffic_exposure: 8.5, time_unresolved_days: 12, safety_urgency: 9.5 },
   },
   {
-    name: '⏳ Neglected Rural Crack',
+    name: 'Neglected Rural Crack',
     desc: 'Low/mod severity + unresolved for 180+ days',
     values: { severity: 3.8, traffic_exposure: 2.5, time_unresolved_days: 180, safety_urgency: 3.5 },
   },
   {
-    name: '🚗 Heavy Highway Fatigue',
+    name: 'Heavy Highway Fatigue',
     desc: 'Moderate alligator crack on arterial freight route',
     values: { severity: 6.2, traffic_exposure: 9.5, time_unresolved_days: 30, safety_urgency: 7.5 },
   },
   {
-    name: '🏡 Suburban Minor Wear',
+    name: 'Suburban Minor Wear',
     desc: 'Low severity + low traffic + recent report',
     values: { severity: 2.2, traffic_exposure: 3.0, time_unresolved_days: 4, safety_urgency: 2.0 },
   },

@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { MapPin, LayoutDashboard, FileText, Users, BarChart3, Bell, LogOut, Menu, Video, Home, Sparkles, Shield } from 'lucide-react';
+import { MapPin, LayoutDashboard, FileText, Users, BarChart3, LogOut, Menu, Video, Home, Sparkles, Shield } from 'lucide-react';
 import { useAuth } from '../features/auth/AuthContext';
-import api from '../lib/api';
 import { useCopilotStatus } from '../lib/copilot';
 import { SOURCE_CODE_URL } from '../lib/source';
+import { NotificationBell } from './NotificationBell';
 
 const NAV_ITEMS = [
   { to: '/coordinator', icon: LayoutDashboard, label: 'Dashboard', end: true },
@@ -20,12 +19,6 @@ export function CoordinatorLayout({ children }: { children: React.ReactNode }) {
   const { user, logout, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { data: notifications } = useQuery<Array<{ is_read: boolean }>>({
-    queryKey: ['notifications'],
-    queryFn: () => api.get('/notifications').then((r) => r.data),
-    refetchInterval: 30000,
-  });
-  const unread = notifications?.filter((n) => !n.is_read).length ?? 0;
   // The Copilot is optional: its link appears only when the server reports it enabled.
   const { data: copilot } = useCopilotStatus();
   const navItems = [
@@ -120,7 +113,7 @@ export function CoordinatorLayout({ children }: { children: React.ReactNode }) {
             href={SOURCE_CODE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 block px-2 py-1 text-[11px] text-gray-400 hover:text-gray-700"
+            className="mt-1 block px-2 py-1 text-[11px] text-gray-600 hover:text-gray-900"
           >
             Source code (AGPL-3.0)
           </a>
@@ -156,18 +149,7 @@ export function CoordinatorLayout({ children }: { children: React.ReactNode }) {
             <Home className="w-3.5 h-3.5 text-stone-500" />
             <span className="hidden sm:inline">Public Home</span>
           </Link>
-          <NavLink
-            to="/coordinator/notifications"
-            className="relative p-1.5 rounded-md hover:bg-gray-100 text-gray-500 transition-colors"
-            aria-label={unread ? `${unread} unread notifications` : 'Notifications'}
-          >
-            <Bell className="w-5 h-5" />
-            {unread > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center">
-                {unread > 9 ? '9+' : unread}
-              </span>
-            )}
-          </NavLink>
+          <NotificationBell viewAllHref="/coordinator/notifications" />
         </header>
 
         {/* Page */}

@@ -295,13 +295,13 @@ def test_report_detail_and_team_pages_meet_basic_accessibility(new_page):
     _check_page_a11y(citizen, "/my-reports")
 
 
-@pytest.mark.parametrize("tab", ["Executive Overview", "Dataset Intelligence", "Damage Analytics", "Big Data Processing",
-                                 "Advanced Insights", "Benchmarking", "Live Analytics", "Data Explorer"])
 # The record-level dataset is left out of the public demo edition; E2E_BDA_DATASET=0 says this stack is that edition.
 DATASET = os.environ.get("E2E_BDA_DATASET", "1") != "0"
 NEEDS_DATASET = ("Advanced Insights", "Data Explorer")
 
 
+@pytest.mark.parametrize("tab", ["Executive Overview", "Dataset Intelligence", "Damage Analytics", "Big Data Processing",
+                                 "Advanced Insights", "Benchmarking", "Live Analytics", "Data Explorer"])
 def test_every_analytics_tab_renders_and_is_accessible(new_page, tab):
     page = new_page()
     login(page, *COORD)

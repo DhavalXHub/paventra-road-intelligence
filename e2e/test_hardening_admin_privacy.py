@@ -124,7 +124,11 @@ def test_signed_media_renders_and_admin_can_govern_and_delete_report(new_page):
     expect(img).to_be_visible(timeout=15000)
     src = img.get_attribute("src") or ""
     assert "/api/v1/media/reports/" in src and "sig=" in src and "exp=" in src, src
-    assert img.evaluate("el => el.complete && el.naturalWidth > 0"), f"Signed image failed to load: {src}"
+    # a phone photo can be several MB; on a slow host it is still downloading when the element first appears
+    try:
+        coord_page.wait_for_function("el => el.complete && el.naturalWidth > 0", arg=img.element_handle(), timeout=30000)
+    except Exception:
+        raise AssertionError(f"Signed image failed to load: {src}")
     expect(coord_page.get_by_role("button", name="Delete report permanently")).to_have_count(0)
     assert not coord_page.problems, coord_page.problems
 

@@ -63,8 +63,9 @@ services:
         value: "1"
       - key: RUN_MIGRATIONS
         value: "1"
-      # Google sign-in: after the first deploy, add the site address to the OAuth client, then set these two.
+      # Google sign-in. The client ID is public (every browser receives it); it lives here so a Blueprint
+      # sync cannot switch the button off. The site address must be an Authorised JavaScript origin of this client.
       - key: GOOGLE_OAUTH_ENABLED
-        value: "false"
+        value: "true"
       - key: GOOGLE_CLIENT_ID
-        sync: false
+        value: "17854293650-aq0v78gpstm13184m3rilndbtiv3rs2u.apps.googleusercontent.com"

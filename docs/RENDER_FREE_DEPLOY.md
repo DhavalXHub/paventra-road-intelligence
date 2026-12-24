@@ -29,16 +29,14 @@ data, no model files, personal e-mail addresses replaced) and push it on top of 
      (12+ characters). These are the demo logins you can give recruiters (coordinator@paventra.local,
      team.alpha@paventra.local, citizen.demo@paventra.local).
    * `PRIVACY_CONTACT`: an e-mail address you are happy to publish on the /privacy page.
-   * `GOOGLE_CLIENT_ID`: leave empty for now.
 4. Click **Apply**. The first build takes about 5 to 10 minutes (it installs the Python packages and builds the React app;
    `scripts/render-build.sh` downloads Node itself if the build image has none). When it says "Live", your address is shown at the top
    of the service page (`https://paventra-xxxx.onrender.com`). **That is the link for your CV.**
 
 ### 3. Turn on Google sign-in (once)
-1. Google Cloud Console > APIs & Services > Credentials > your OAuth client > **Authorized JavaScript origins** > add
-   exactly `https://paventra-xxxx.onrender.com` (no trailing slash) > Save.
-2. In Render > the service > Environment: set `GOOGLE_CLIENT_ID` to the client ID and `GOOGLE_OAUTH_ENABLED` to `true`.
-   Render redeploys by itself.
+`render.yaml` already switches Google sign-in on with this project's public client ID. In Google Cloud Console > APIs &
+Services > Credentials > your OAuth client > **Authorized JavaScript origins**, add exactly your site address (no
+trailing slash) and save. If you deploy your own copy, put your own client ID in `render.yaml`.
 
 ### 4. Check it
 Open the link. The first visit may take about a minute. Then: the home page loads, you can track `PAV-DEMO0001`, you can

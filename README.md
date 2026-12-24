@@ -2,6 +2,10 @@
 
 **AI-assisted road-damage reporting and repair management.**
 
+**Live demo: <https://paventra.onrender.com>** (free hosting: the first visit after a quiet spell takes about a minute to
+wake up). It runs the demo edition with synthetic sample data: damage is assessed by hand there, because the YOLOv8
+detector and the Copilot do not fit in the free plan. Please do not upload real personal data or private photographs.
+
 A citizen photographs a pothole or crack. A YOLOv8 model detects it, a fuzzy-logic engine scores how urgent it is
 and explains why, a coordinator reviews and assigns a repair team, and the team uploads proof of the fix. The
 citizen can follow the report by reference number the whole way. A person always makes the final decision: the
@@ -43,7 +47,7 @@ own road photographs (for example through `E2E_IMAGE`) and Copilot documents.
 12. [Deployment](#12-deployment)
 13. [Known limits](#13-known-limits)
 14. [Adding features without breaking the site](#14-adding-features-without-breaking-the-site)
-15. [Branches and merging](#15-branches-and-merging)
+15. [Branches](#15-branches)
 16. [Troubleshooting](#16-troubleshooting)
 
 ---
@@ -152,8 +156,8 @@ npm run dev                        # http://localhost:5173, proxies /api and /up
   **once**; otherwise set `SEED_COORDINATOR_PASSWORD` and `SEED_TEAM_PASSWORD`. Set `SEED_ADMIN_PASSWORD` to also
   create an admin. Seeding is idempotent: existing accounts and passwords are never changed.
 - API docs: <http://127.0.0.1:8000/api/docs>. Health: `/api/health`. Readiness: `/api/ready`.
-- The trained weights are in `ml/weights/rdd2022_yolov8n.pt`. `ml/weights/download_weights.py` can fetch them again
-  if the file is lost.
+- The trained weights are not in the repository. Run `python ml/weights/download_weights.py` once to fetch them to
+  `ml/weights/rdd2022_yolov8n.pt`. Without them, reports go to manual review.
 - The first time the backend starts, the model takes a few seconds to load. `/api/ready` reports whether the
   database is connected and the model is available.
 
@@ -405,55 +409,40 @@ cd frontend ; npm test ; npx tsc -b ; npm run lint ; npm run build
 python -m pytest e2e -q
 ```
 
-**Latest verified results, no-Docker route (2026-12-22, branch `integration/hotspots-copilot`, Windows, SQLite, real YOLOv8 CPU):**
+**Latest verified results**
 
 | Check | Result |
 |---|---|
-| Backend full suite (`pytest`) | **472 passed, 6 skipped, 2 `xfail`, 0 failed**; `pip check` clean |
-| Browser E2E (Playwright + real Chrome, axe-core on every public and coordinator page, Copilot and Hotspots on, `fake_llm_server`) | **76 passed, 2 skipped** (expected feature-off checks), **0 failed** |
-| Frontend | TypeScript clean, **18/18 unit tests**, production build OK, lint has warnings only (no errors) |
-| Lighthouse (home, report, login, track) | accessibility **100**, best practices **100**, SEO **100**, performance **95 to 99** (home 98 on repeat runs) |
-| Load test (`autocannon`, 50 connections, 10 s) | `/api/health` ~1350 req/s, `/` ~530 req/s, static JS ~410 req/s; **0 errors, 0 non-2xx**; p99 under 230 ms |
-| Full lifecycle smoke test (real YOLO, submit, verify, assign, complete, track, audit, hotspots, role guards) | **20/20**, on `localhost` and through the public tunnel |
-| Secrets | `check_secrets.py` passed; `gitleaks` over all 17 commits and the working tree: no leaks (config in `.gitleaks.toml`) |
-| Backup | `scripts/host/Backup-Hosted.ps1`: SQLite online backup, `integrity_check` ok, uploads zipped |
+| GitHub Actions on `main` (2026-12-23) | all jobs passed: secret scan, backend tests (**480 passed, 7 skipped, 2 `xfail`** on PostgreSQL; 479 and 8 skipped on SQLite), frontend lint, type check, **36 unit tests** and production build |
+| Browser E2E against the live Render site (Playwright, axe-core; Hotspots on, Copilot and BDA record dataset off) | **73 passed, 7 skipped** (features not in the demo edition), **0 failed** |
+| Browser E2E on a local full build (real YOLOv8 on CPU, Copilot and Hotspots on) | **76 passed, 2 skipped, 0 failed** |
+| Lighthouse (home, report, login, track; local build) | accessibility, best practices and SEO **100**, performance **95 to 99** |
 
-Not verified: Google sign-in end to end (needs the tunnel address registered in Google Cloud Console), and the public
-address changes whenever the tunnel restarts.
+The browser tests sign every role in through the real form and cover public navigation, guest reporting and tracking,
+the coordinator and repair-team workflow, route protection, session expiry, accessibility (WCAG 2 A and AA) and the BDA
+tabs. The full journeys need the detector enabled, because the fuzzy priority panel only exists when it produced an
+assessment.
 
-Earlier results with Docker (kept for reference):
-
-**Latest verified results (2026-12-17, branch `integration/hotspots-copilot`, Windows + Docker Desktop Linux container + disposable PostgreSQL 16):**
-
-| Check | Result |
-|---|---|
-| Backend full suite (`pytest` on real PostgreSQL 16) | **395 passed, 2 `xfail`, 0 failed** inside `paventra-api:public` (no `ultralytics`/weights) + **45 passed, 0 failed** for local-only `ml/` & `Dockerfile` checks inside `paventra-api:local` (**440 passed, 2 `xfail`, 0 failed** total) |
-| Browser E2E (`pytest e2e` against `paventra-api:public` + PostgreSQL 16 + Hotspots + Copilot + `fake_llm_server`) | **76 passed, 2 skipped** (expected feature-off checks), **0 failed** — covers auth roles, citizen/coordinator manual severity + fuzzy priority, crew completion, admin governance/deletion, signed media, `/privacy` + `/THIRD_PARTY_NOTICES.txt`, BDA tabs, CSV export, and accessibility |
-| Frontend (`npm run typecheck`, `lint`, `test`, `build`, `audit`) | TypeScript clean, `oxlint` 0 errors (warnings only), **14/14 unit tests passed**, Vite production build succeeded, `npm audit --omit=dev`: **0 vulnerabilities** |
-| Hardened Docker demo stack (`http://127.0.0.1:8001`) | Rebuilt & healthy; PostgreSQL (`0004_add_knowledge_base`, `up_to_date: true`), YOLO inference verified live (`D40`, `model_available=true`, ~1.5 s), signed media `200` / unsigned `403`, `/uploads/` & `/api/docs` `404`, security headers live; stop & restart recovery verified (`Stop-Paventra.ps1 -IncludeContainers` → `Start-Paventra.ps1`) with DB rows & photo preserved |
-| Live Copilot + local Ollama (`qwen2.5:3b-instruct`, GPU) | Verified read-only inside container: live-data queries (`reports`, `status`, `inspections`, `team workload`, `resolution time`, `overdue`, `hotspots`), `unavailable` cost refusal, real `all-MiniLM-L6-v2` RAG + Ollama answer (`mode=generated`, `grounding=1.0`, `[S1]`, `618 ms`), unsupported refusal (`no_context`). Memory together: `api` ~450 MiB, `ollama` ~925 MiB (+2.2 GB VRAM), `db` ~29 MiB. |
-| Secret scan & licence audit | `scripts/ci/check_secrets.py` passed; container Python scan (`108` pkgs): only `ultralytics` & `ultralytics-thop` are `AGPL-3.0`; npm walk: `react-leaflet` & `@react-leaflet/core` are `Hippocratic-2.1`; RDD2022 Figshare page verified `CC BY 4.0`; `sample-test/` EXIF/provenance unconfirmed (excluded from Docker image). See [`docs/LICENSING_AND_DECISIONS.md`](docs/LICENSING_AND_DECISIONS.md). |
-| Launch gate & public HTTPS deployment (`-Mode public`) | `Start-Paventra.ps1`, `Status-Paventra.ps1`, `Stop-Paventra.ps1`, `Invoke-LaunchGate.ps1` verified across `-Mode local` & `-Mode public` (isolated `paventra_public_demo_*` volumes + real data backed up to `%USERPROFILE%\.paventra\backups\real-data-2026-12-17\`); `Invoke-LaunchGate.ps1 -Mode public` passed 13/13 checks (synthetic isolation + zero `ultralytics`/`.pt` weights); live Cloudflare Quick Tunnel HTTPS end-to-end verification (`https://*.trycloudflare.com`, 11 Chromium + API checks + `db`/`api` container restart persistence + signed/tampered media checks) passed with 0 console errors and 0 server 5xx responses. |
-| **Not executed on external paid hosts** | Paid Render/Vercel/Supabase/Google OAuth deployment, GitHub Actions runner execution, `pip-audit`, and independent held-out YOLO accuracy benchmark. |
-
-The browser journeys need the **model enabled**: the fuzzy priority panel only exists when the detector produced an
-assessment, and with `MODEL_ENABLED=false` every report goes to manual review (three journeys fail by design). CI
-therefore starts the backend with the model on; the weights are tracked in git.
-
-The browser tests sign every role in through the real form and cover public navigation, guest reporting and
-tracking, the full coordinator, repair-team, resolved workflow, route protection, session persistence, logout,
-expired sessions, accessibility (axe, WCAG 2 A and AA) and every BDA tab. One intermittent failure was seen (see
-[Troubleshooting](#16-troubleshooting)); its cause is unknown.
-
-**CI** (`.github/workflows/ci.yml`) runs a secret scan, the backend tests, the frontend checks and the browser tests.
-**The workflow has not been run on GitHub yet**, so treat it as untested until it has.
+**CI** (`.github/workflows/ci.yml`) runs the secret scan, the backend tests and the frontend checks on every push. The
+browser tests are not part of the public workflow: they need the detector weights and your own road photographs (see
+`sample-test/README.md`).
 
 ---
 
 ## 12. Deployment
 
-**No Docker needed (current route).** The server runs directly on Windows in production mode, with a persistent SQLite
-database and the built frontend, and is published on a free HTTPS address with a Cloudflare Quick Tunnel:
+### Live demo on Render (free)
+
+<https://paventra.onrender.com> is built from the `main` branch with Render's native Python runtime, as described by
+[`render.yaml`](render.yaml). A push to `main` redeploys it. It is the demo edition (512 MB of memory): synthetic sample
+data, manual damage assessment, no AI Copilot. It sleeps after 15 minutes without visitors. Unless a database and file
+storage are configured in the Render dashboard, anything visitors add is lost on restart. Step-by-step setup:
+[`docs/RENDER_FREE_DEPLOY.md`](docs/RENDER_FREE_DEPLOY.md).
+
+### Full AI edition on your own computer
+
+The server runs directly on Windows in production mode with the real detector, a persistent SQLite database and the built
+frontend. A Cloudflare Quick Tunnel can publish it on a temporary HTTPS address:
 
 ```powershell
 cd frontend ; npm ci ; npm run build ; cd ..                     # once, builds frontend/dist
@@ -463,27 +452,20 @@ powershell -ExecutionPolicy Bypass -File scripts\host\Stop-Tunnel.ps1           
 powershell -ExecutionPolicy Bypass -File scripts\host\Stop-HostedDemo.ps1
 ```
 
-Data and secrets stay outside the repository in `%USERPROFILE%\.paventra\hosted\`. The address changes on every tunnel
-start, and Google sign-in needs that exact address listed under *Authorized JavaScript origins*
-([`docs/GOOGLE_SIGNIN_SETUP.md`](docs/GOOGLE_SIGNIN_SETUP.md)). The scripts under `scripts/demo/` and the
-`docker-compose*.yml` files are the optional Docker route below; nothing in the app depends on them.
+Data and secrets stay outside the repository in `%USERPROFILE%\.paventra\hosted\`. Google sign-in needs the address you
+open listed under *Authorized JavaScript origins* ([`docs/GOOGLE_SIGNIN_SETUP.md`](docs/GOOGLE_SIGNIN_SETUP.md)).
 
-**For the ₹0 laptop-hosted Docker deployment with isolated `-Mode local` vs `-Mode public` synthetic data, safe start/stop/status/launch-gate scripts, see [`docs/FREE_DEPLOYMENT.md`](docs/FREE_DEPLOYMENT.md).**
-**For the paid-host architecture (Render/Vercel/Supabase), see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).**
-**For licensing findings (AGPL-3.0, Hippocratic-2.1, Qwen Research vs Apache-2.0, RDD2022 CC BY 4.0) and public-GitHub IP-protection options, see [`docs/LICENSING_AND_DECISIONS.md`](docs/LICENSING_AND_DECISIONS.md).**
+### Other routes
 
-The route is a Docker image (`backend/Dockerfile`, built from the repository root) for the API, a managed PostgreSQL,
-Supabase Storage for uploads and a static frontend on Vercel (`frontend/vercel.json`). `render.paid.yaml` describes the API
-service (full AI stack, 2 GB or more). `render.yaml` is the free-plan demo edition (512 MB, synthetic data, no YOLO model or
-Copilot), set up step by step in `docs/RENDER_FREE_DEPLOY.md`. The entrypoint runs `alembic upgrade head` before it starts the server. Deployed environments refuse to
-start with a weak `SECRET_KEY`, a wildcard or local-only `CORS_ORIGINS`, or `STORAGE_BACKEND=supabase` without
-credentials, and `/api/ready` is only healthy when the database answers and its schema is at the newest migration. The
-root `.dockerignore` keeps `.env` files, databases and uploads out of the image, `pip` installs with
-`constraints.txt` (the unconstrained requirements do not resolve), and the YOLO weights are checked against a pinned
-SHA-256 at build time and before they are loaded. `docker-compose.yml` only starts a local PostgreSQL for development.
+[`render.paid.yaml`](render.paid.yaml) describes the full AI stack on a paid plan (2 GB or more) with PostgreSQL and
+Supabase storage; see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). It has not been deployed. A container-based route is
+described in [`docs/FREE_DEPLOYMENT.md`](docs/FREE_DEPLOYMENT.md). Licensing findings are in
+[`docs/LICENSING_AND_DECISIONS.md`](docs/LICENSING_AND_DECISIONS.md).
 
-**Hosting status.** Not on a paid or permanent host. It is served from a laptop through a free tunnel (route above), so it is online only while that computer is on. The Docker image is only needed for a cloud host such as Render. Two limits to know before hosting:
-video inspections are stored on local disk only, and rate limits are per process, so run a single instance.
+Deployed environments refuse to start with a weak `SECRET_KEY`, a wildcard or local-only `CORS_ORIGINS`, or
+`STORAGE_BACKEND=supabase` without credentials. `/api/ready` is only healthy when the database answers and its schema is
+at the newest migration. Video inspections are stored on local disk and rate limits are per process, so run a single
+instance.
 
 ---
 
@@ -498,7 +480,7 @@ video inspections are stored on local disk only, and rate limits are per process
 - The fuzzy benchmark data is synthetic. The BDA pages show a stored snapshot; nothing is recomputed.
 - Hotspot and Copilot results were measured on small or synthetic data (see section 7), and the Copilot's
   generation quality has not been measured.
-- Uploaded files go to local disk unless Supabase storage is configured. Deployment and CI are untested.
+- Uploaded files go to local disk unless Supabase storage is configured. The paid full-AI deployment is untested.
 
 `docs/AI_ROADMAP.md` ranks the next AI features with the evidence behind each.
 
@@ -518,16 +500,10 @@ video inspections are stored on local disk only, and rate limits are per process
 
 ---
 
-## 15. Branches and merging
+## 15. Branches
 
-| Branch | Contains |
-|---|---|
-| `main` | the working site (as of the baseline tag `baseline/main-2026-12-17`): reporting, detection, fuzzy priority, workflows, BDA snapshot pages |
-| `feature/paventra-hotspots`, `feature/paventra-ai-copilot` | the two features on their own, kept for history (tags `baseline/feature-*`) |
-| `integration/hotspots-copilot` | both features merged, plus the deployment hardening in section 12. Verified as in section 11. **Not yet merged into `main`** |
-
-Nothing has been pushed. Both features are off by default, so the merged site behaves like `main` until a switch is turned on.
-
+`main` holds the whole project, including hotspot analysis and the Copilot (both off by default), and is what the live
+demo is built from.
 
 ---
 
